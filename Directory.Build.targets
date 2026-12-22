@@ -43,11 +43,6 @@
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'Aetheric.Provisioning.Components'">
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
-  <!-- Security backport for the pinned runtime: GHSA-r5w3-c3gf-w53h.
-       Remove when the runtime submodule includes the upstream dependency fix. -->
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Aetheric.Provisioning.Definitions'">
-    <PackageReference Update="YamlDotNet" Version="18.1.2" />
-  </ItemGroup>
   <!-- Resolve transitive test dependencies to their .NET 10 security servicing release. -->
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'AethericAdmin.Tests'">
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />

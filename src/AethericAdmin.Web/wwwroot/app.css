@@ -86,3 +86,10 @@ dd { margin:0 0 1rem }
  .office>nav strong { display:none }
  .office>nav [aria-current] { box-shadow:inset 0 -3px #4ce1c9 }
 }
+summary { cursor:pointer; font-weight:650; color:#076b64 }
+.form-grid { display:grid; gap:1rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)) }
+.form-grid input { width:100% }
+#workspace .university-setup { margin:1.5rem 0; padding:0; color:#142238 }
+#workspace .university-setup button { background:#086e65 }
+#workspace .university-setup .setup-notice { background:#e3f4f2; border-color:#087f72 }
+@media(max-width:1000px) { #workspace .setup-grid { grid-template-columns:1fr } }

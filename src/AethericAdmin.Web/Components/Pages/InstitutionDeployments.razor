@@ -65,7 +65,7 @@ else if (PinnedInstitutions.Find(Id) is { } institution)
                     <dt>Reconciliation</dt><dd>@status.Reconciliation</dd></dl>
                 @if (Activation.Configured)
                 {
-                    <p>Enable after provisioning this revision. Changes restart Campus. Disabling retains all data.</p>
+                    <p>Changes restart Campus. Disabling retains all data. After reprovisioning, enable the new request to approve its credentials.</p>
                     <button disabled="@(_busy || last != success || success == null)" @onclick="() => Change(true)">Enable</button>
                     <button disabled="@_busy" @onclick="() => Change(false)">Disable</button>
                 }
@@ -105,7 +105,7 @@ else { <h1>Institution not registered</h1> }
     }
     private async Task Submit(PinnedInstitution institution, bool retry)
     {
-        if (_busy || retry && !await Browser.InvokeAsync<bool>("confirm", $"Reprovision {institution.Name}? An earlier request may still be running.")) return;
+        if (_busy || retry && !await Browser.InvokeAsync<bool>("confirm", $"Reprovision {institution.Name}? An earlier request may still be running. Managed activation requires approval of the new request.")) return;
         _busy = true;
         try
         {

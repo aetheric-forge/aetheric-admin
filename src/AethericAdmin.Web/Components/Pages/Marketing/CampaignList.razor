@@ -46,5 +46,6 @@ else
             }
         }
         catch (UnauthorizedAccessException) { error = "Administrator sign-in is required."; }
+        catch { error = "Campaign storage unavailable. Reload to retry."; }
     }
 }

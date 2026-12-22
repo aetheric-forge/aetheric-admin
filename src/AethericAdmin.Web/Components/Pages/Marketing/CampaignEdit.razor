@@ -1,4 +1,5 @@
 @page "/marketing/campaigns/{Id}"
+@rendermode InteractiveServer
 @inject NavigationManager Navigation
 @inject IServiceProvider Services
 @inject MarketingAvailability Availability
@@ -11,6 +12,10 @@
 else if (loading)
 {
     <p>Loading campaign…</p>
+}
+else if (unavailable)
+{
+    <p role="alert">Campaign storage unavailable. Reload to retry.</p>
 }
 else if (missing)
 {
@@ -80,13 +85,13 @@ else
     private MarketingCampaignForm form = new();
     private CampaignPublication? publication;
     private CampaignManagementService Management => Services.GetRequiredService<CampaignManagementService>();
-    private bool loading = true, missing, busy, confirmEnd, ended;
+    private bool unavailable, loading = true, missing, busy, confirmEnd, ended;
     private List<string> errors = [];
     private string? message;
     protected override async Task OnParametersSetAsync()
     {
         if (!Availability.Enabled) { loading = false; return; }
-        loading = true; missing = false; errors = []; message = null; confirmEnd = false; publication = null; ended = false;
+        unavailable = false; loading = true; missing = false; errors = []; message = null; confirmEnd = false; publication = null; ended = false;
         try
         {
             if (Id == "new") form = new();
@@ -104,6 +109,7 @@ else
             }
         }
         catch (UnauthorizedAccessException) { missing = true; }
+        catch { unavailable = true; }
         finally { loading = false; }
     }
     private Task SaveDraftAsync() => PerformAsync(async () =>
@@ -137,6 +143,7 @@ else
         catch (CampaignConflictException exception) { errors = [exception.Message]; }
         catch (CampaignPublicationConflictException exception) { errors = [exception.Message]; }
         catch (UnauthorizedAccessException) { errors = ["Administrator sign-in is required."]; }
+        catch { errors = ["Could not confirm the change. Review the latest revision before retrying."]; }
         finally { busy = false; }
     }
 }

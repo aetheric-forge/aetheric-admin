@@ -16,7 +16,7 @@
     <h1>Maintenance runs</h1>
     <a href="/maintenance/jobs">Manage jobs</a> · <a href="/maintenance/credentials">SSH credentials</a>
     <button @onclick="Load">Refresh history</button>
-    <p class="text-muted">Jobs run automatically every 24 hours. You can also trigger a job immediately below.</p>
+    <p class="text-muted">Run built-in maintenance here. Scheduled jobs use their individual schedules.</p>
 
     <div class="d-flex flex-wrap gap-2 mt-4">
         @foreach (var worker in Workers)

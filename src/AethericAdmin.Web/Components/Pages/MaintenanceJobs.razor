@@ -61,7 +61,7 @@
                                 @job.Name
                                 @if (job.Kind == JobDefinitionKind.Ssh && job.Ssh is not null)
                                 {
-                                    <div class="small text-muted">@job.Ssh.Host:@job.Ssh.Port &middot; <code>@job.Ssh.Command</code></div>
+                                    <div class="small text-muted">@job.Ssh.Host:@job.Ssh.Port</div>
                                 }
                                 else if (job.Kind == JobDefinitionKind.Code && job.Code is not null)
                                 {

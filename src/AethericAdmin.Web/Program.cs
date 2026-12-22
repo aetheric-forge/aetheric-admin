@@ -159,7 +159,8 @@ if (requireAuth)
 }
 
 builder.Services.AddAdminRedisPersistence(builder.Configuration);
-builder.Services.AddForgeCampus();
+builder.Services.AddForgeCampus(builder.Configuration["BootstrapConnection:StateDirectory"] ?? "data/bootstrap");
+builder.Services.AddSingleton<ActivationControl>();
 
 // Bootstrap-mode-only until now (AdminBootstrapHosting.cs) - normal-mode admin needs this too,
 // to read back the root credentials it collected during bootstrap and forward them in the

@@ -56,7 +56,7 @@ public static class ForgeCampusExtensions
             ? configuration[key]!
             : throw new InvalidOperationException($"{key} is required.");
 
-    public static IServiceCollection AddForgeCampus(this IServiceCollection services)
+    public static IServiceCollection AddForgeCampus(this IServiceCollection services, string stateDirectory = "data/bootstrap")
     {
         services.AddSingleton<RabbitMqConnections>();
         services.AddSingleton<ConfiguredRabbitMqPostProvider>();
@@ -129,7 +129,7 @@ public static class ForgeCampusExtensions
             new BootstrapResultConsumer(bootstrapResultStore));
         services.AddSingleton<UniversityBootstrapSubmission>();
 
-        var institutionResultStore = new InstitutionDeploymentResultStore();
+        var institutionResultStore = new InstitutionDeploymentResultStore(Path.Combine(stateDirectory, "deployments"));
         services.AddSingleton(institutionResultStore);
         services.AddPostSubscription(
             InstitutionDeploymentPost.ResultReference(),

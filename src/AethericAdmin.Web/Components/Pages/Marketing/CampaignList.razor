@@ -17,7 +17,8 @@ else if (drafts is null)
 }
 else
 {
-    <a href="/marketing/campaigns/new">New marketing campaign</a>
+    <a class="btn" href="/marketing/campaigns/new">New marketing campaign</a>
+    @if (drafts.Count == 0) { <p>No campaigns have been created.</p> }
     <table class="table">
         <thead><tr><th>Name</th><th>Website</th><th>Intake page</th><th>Status</th><th>Revision</th><th></th></tr></thead>
         <tbody>@foreach (var draft in drafts)
@@ -45,5 +46,6 @@ else
             }
         }
         catch (UnauthorizedAccessException) { error = "Administrator sign-in is required."; }
+        catch { error = "Campaign storage unavailable. Reload to retry."; }
     }
 }

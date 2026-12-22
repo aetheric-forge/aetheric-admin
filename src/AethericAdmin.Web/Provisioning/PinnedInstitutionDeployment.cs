@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using Aetheric.Provisioning.Engine;
 using AethericForge.Runtime.Abstractions.Interfaces.Post;
 using AethericForge.Runtime.Abstractions.Interfaces.Post.Consumers;
@@ -27,10 +26,10 @@ public static class PinnedInstitutions
     public static IReadOnlyList<PinnedInstitution> All { get; } =
     [
         new("library", "Library", "https://github.com/aetheric-forge/library",
-            "e09433f55ad82bec2416c4f10ec14ee6f78a7493",
+            "566b816ecfd884b4a502e2de254610d6bd149925",
             "institution/library.yaml", "institution/library.bindings.yaml", ["mongo"]),
         new("world-forge", "World Forge", "https://github.com/aetheric-forge/world-forge",
-            "d58a4388e73eab99dcfe1a2ea3eaf301711521f9",
+            "e3cabc6219c4cb9acc5a0c05cb0ff79e54d375af",
             "institution/world-forge.yaml", "institution/world-forge.bindings.yaml", ["mongo"]),
     ];
 
@@ -38,7 +37,7 @@ public static class PinnedInstitutions
 }
 
 /// <summary>Publishes an institution/deploy request for a pinned institution.</summary>
-public sealed class PinnedInstitutionDeployment(IRootCredentialStore credentialStore, IPostService postService)
+public sealed class PinnedInstitutionDeployment(IRootCredentialStore credentialStore, IPostService postService, InstitutionDeploymentResultStore? history = null)
 {
     public sealed class MissingCredentialException(string system)
         : Exception($"No root credential is stored for '{system}'. Add it through infrastructure bootstrap first.");
@@ -63,7 +62,9 @@ public sealed class PinnedInstitutionDeployment(IRootCredentialStore credentialS
             Parent: null,
             DateTimeOffset.UtcNow);
 
-        await postService.PublishAsync(InstitutionDeploymentPost.RequestReference(), request, ct: ct);
+        history?.Begin(institution, request.RequestId, request.RequestedAtUtc);
+        try { await postService.PublishAsync(InstitutionDeploymentPost.RequestReference(), request, ct: ct); }
+        catch { history?.Unconfirmed(request.RequestId); throw; }
         return request.RequestId;
     }
 
@@ -77,20 +78,6 @@ public sealed class PinnedInstitutionDeployment(IRootCredentialStore credentialS
         Scheme: credential.RabbitMq?.Scheme ?? credential.Keycloak?.Scheme ?? credential.S3?.Scheme,
         BasePath: credential.RabbitMq?.BasePath ?? credential.Keycloak?.BasePath,
         Realm: credential.Keycloak?.Realm);
-}
-
-/// <summary>
-/// Most recent InstitutionDeploymentCompleted per request, in process memory only - mirrors
-/// BootstrapResultStore. The worker's catalog remains the durable record.
-/// </summary>
-public sealed class InstitutionDeploymentResultStore
-{
-    private readonly ConcurrentDictionary<Guid, InstitutionDeploymentCompleted> _results = new();
-
-    public void Record(InstitutionDeploymentCompleted result) => _results[result.RequestId] = result;
-
-    public InstitutionDeploymentCompleted? TryGet(Guid requestId) =>
-        _results.TryGetValue(requestId, out var result) ? result : null;
 }
 
 public sealed class InstitutionDeploymentResultConsumer(InstitutionDeploymentResultStore store)

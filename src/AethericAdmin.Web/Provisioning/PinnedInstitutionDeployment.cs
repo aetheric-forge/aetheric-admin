@@ -29,6 +29,9 @@ public static class PinnedInstitutions
         new("library", "Library", "https://github.com/aetheric-forge/library",
             "e09433f55ad82bec2416c4f10ec14ee6f78a7493",
             "institution/library.yaml", "institution/library.bindings.yaml", ["mongo"]),
+        new("world-forge", "World Forge", "https://github.com/aetheric-forge/world-forge",
+            "d58a4388e73eab99dcfe1a2ea3eaf301711521f9",
+            "institution/world-forge.yaml", "institution/world-forge.bindings.yaml", ["mongo"]),
     ];
 
     public static PinnedInstitution? Find(string id) => All.FirstOrDefault(x => x.Id == id);

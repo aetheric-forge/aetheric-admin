@@ -50,6 +50,25 @@ public sealed class PinnedInstitutionDeploymentTests
     }
 
     [Fact]
+    public async Task World_Forge_deploys_its_own_database_using_only_mongo_credentials()
+    {
+        var institution = Assert.IsType<PinnedInstitution>(PinnedInstitutions.Find("world-forge"));
+        var store = new FakeCredentialStore();
+        store.Set("mongo", new("mongo.internal", 27017, "root", "secret") { Mongo = new("admin", true) });
+        store.Set("s3", new("s3.internal", 9000, "access-key", "secret") { S3 = new("https", true, "us-east-1") });
+        var post = new RecordingPostService();
+        await new PinnedInstitutionDeployment(store, post).SubmitAsync(institution, default);
+        var request = Assert.IsType<InstitutionDeploymentRequested>(Assert.Single(post.Published).Message);
+        Assert.Equal("https://github.com/aetheric-forge/world-forge", request.Repository);
+        Assert.Equal("institution/world-forge.yaml", request.DefinitionPath);
+        Assert.Equal("institution/world-forge.bindings.yaml", request.BindingsPath);
+        Assert.Equal(institution.Revision, request.Revision);
+        Assert.Matches("^[0-9a-f]{40}$", request.Revision);
+        Assert.Equal("mongo", Assert.Single(request.RootCredentials).Key);
+        Assert.Null(request.Parent);
+    }
+
+    [Fact]
     public void Request_and_result_match_the_provisioning_worker_contract()
     {
         Assert.Equal(Worker.ProvisioningPost.RequestReference().Address, InstitutionDeploymentPost.RequestReference().Address);

@@ -1,5 +1,5 @@
 @page "/maintenance"
-@rendermode InteractiveServer
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
 @using AethericForge.Runtime.Abstractions.Interfaces.Maintenance.Primitives
 @using AethericForge.Runtime.Abstractions.Interfaces.Maintenance.Services
 @using AethericForge.Runtime.Institutions.Campus
@@ -32,7 +32,11 @@
         }
     </div>
 
-    @if (_runs is null)
+    @if (unavailable)
+    {
+        <p role="alert">Maintenance storage unavailable. <button @onclick="Load">Retry</button></p>
+    }
+    else if (_runs is null)
     {
         <p class="mt-4">Loading run history…</p>
     }
@@ -93,7 +97,18 @@
     private IReadOnlyList<MaintenanceRunRecord>? _runs;
     private string? _runningJob;
 
-    protected override async Task OnInitializedAsync() => await ReloadAsync();
+    private bool unavailable;
+    protected override Task OnInitializedAsync() => Load();
+    private async Task Load()
+    {
+        unavailable = false;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        try
+        {
+            _runs = await Caretaker.ListRunsAsync(Domain, timeout.Token);
+        }
+        catch { unavailable = true; }
+    }
 
     private async Task RunNowAsync(IMaintenanceWorker worker)
     {

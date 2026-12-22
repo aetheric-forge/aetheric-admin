@@ -1,17 +1,38 @@
 @inherits LayoutComponentBase
-
-<nav>
-    <a href="/">Aetheric Admin</a>
-    <a href="/university">@Terminology.Terms.University</a>
-    <a href="/provisioning/institutions">Institutions</a>
-    <a href="/maintenance">Maintenance</a>
-    <a href="/maintenance/jobs">Jobs</a>
-    <a href="/maintenance/credentials">Credentials</a>
-    <a href="/marketing/campaigns">Marketing</a>
-    <a href="/settings/terminology">Terminology</a>
-</nav>
-
-@Body
+@inject NavigationManager Navigation
+@{
+    var path = "/" + Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/');
+    var links = new (string Group, string Label, string Url)[] {
+        ("Overview", "Dashboard", "/"),
+        (Terminology.Terms.University, "Structure & setup", "/university"),
+        (Terminology.Terms.University, "Institutions", "/provisioning/institutions"),
+        ("Infrastructure", "Deployment history", "/deployments"),
+        ("Operations", "Maintenance runs", "/maintenance"),
+        ("Operations", "Jobs", "/maintenance/jobs"),
+        ("Operations", "Credentials", "/maintenance/credentials"),
+        ("Community", "Campaigns", "/marketing/campaigns"),
+        ("Settings", "Terminology", "/settings/terminology")
+    };
+    var current = links.LastOrDefault(l => path == l.Url || path.StartsWith(l.Url + "/"));
+}
+<a class="skip" href="#workspace">Skip to content</a>
+<div class="office">
+    <nav aria-label="Administration">
+        <a class="brand" href="/"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="none" stroke="#4ce1c9" stroke-width="3" d="M2 28 16 4l14 24H18l-4-7h7M8 28l8-14"/></svg>Aetheric Admin</a>
+        @foreach (var group in links.GroupBy(l => l.Group))
+        {
+            <strong>@group.Key</strong>
+            @foreach (var item in group)
+            {
+                <a href="@item.Url" aria-current="@(current == item ? "page" : null)">@item.Label</a>
+            }
+        }
+    </nav>
+    <div id="workspace" tabindex="-1">
+        <div class="trail"><a href="/">Back office</a> / @current.Group / <a href="@current.Url">@current.Label</a></div>
+        @Body
+    </div>
+</div>
 
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.

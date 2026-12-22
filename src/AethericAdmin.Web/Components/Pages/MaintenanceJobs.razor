@@ -1,5 +1,6 @@
 @page "/maintenance/jobs"
-@rendermode InteractiveServer
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@inject IJSRuntime Browser
 @using AethericForge.Runtime.Institutions.Campus
 @using AethericForge.Runtime.Institutions.Maintenance
 @using AethericAdmin.Web.Hosting
@@ -27,7 +28,11 @@
         <div class="alert alert-danger">@_error</div>
     }
 
-    @if (_jobs is null)
+    @if (unavailable)
+    {
+        <p role="alert">Maintenance storage unavailable. <button @onclick="Load">Retry</button></p>
+    }
+    else if (_jobs is null)
     {
         <p>Loading jobs…</p>
     }
@@ -67,7 +72,7 @@
                             <td class="small text-muted">@(job.CronSchedule ?? "Ad-hoc only")</td>
                             <td>
                                 <div class="form-check form-switch">
-                                    <input class="form-check-input" type="checkbox" checked="@job.Enabled"
+                                    <input class="form-check-input" type="checkbox" aria-label="Enable @job.Name" checked="@job.Enabled"
                                            @onchange="e => SetEnabledAsync(job.Id, (bool)e.Value!)" />
                                 </div>
                             </td>
@@ -85,7 +90,7 @@
         </div>
     }
 
-    <h2 class="h4">Add a job</h2>
+    <details class="panel"><summary>Add a job</summary>
     <EditForm Model="_form" OnValidSubmit="AddAsync" class="d-grid gap-3" style="max-width: 40rem;">
         <div>
             <label class="form-label" for="job-name">Name</label>
@@ -154,6 +159,7 @@
             <button class="btn btn-primary" type="submit">Add job</button>
         </div>
     </EditForm>
+    </details>
 </main>
 
 @code {
@@ -163,10 +169,18 @@
     private string? _error;
     private Guid? _runningJobId;
 
-    protected override async Task OnInitializedAsync()
+    private bool unavailable;
+    protected override Task OnInitializedAsync() => Load();
+    private async Task Load()
     {
-        _credentials = await CredentialStore.ListAsync();
-        await ReloadAsync();
+        unavailable = false;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        try
+        {
+            _credentials = await CredentialStore.ListAsync(timeout.Token);
+            _jobs = await JobDefinitionStore.ListAsync(timeout.Token);
+        }
+        catch { unavailable = true; }
     }
 
     private async Task AddAsync()
@@ -224,6 +238,7 @@
 
     private async Task DeleteAsync(Guid id)
     {
+        if (!await Browser.InvokeAsync<bool>("confirm", "Permanently delete this entry? This cannot be undone.")) return;
         await JobDefinitionStore.DeleteAsync(id);
         await ReloadAsync();
     }

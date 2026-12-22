@@ -199,6 +199,8 @@ builder.Services.AddMarketingManagement(builder.Configuration);
 
 await using var app = builder.Build();
 
+app.UseAdminForwardedHeaders();
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);

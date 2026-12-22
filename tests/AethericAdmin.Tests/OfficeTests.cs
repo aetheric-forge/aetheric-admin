@@ -52,5 +52,19 @@ public sealed class OfficeTests : IDisposable
         Assert.True(Assert.Single(store.List()).Succeeded);
     }
 
+    [Theory]
+    [InlineData("source.rate_limited", "source.rate_limited")]
+    [InlineData("review.source_missing: source - confidential", "review.source_missing")]
+    [InlineData("consumer.delivery_failed", "consumer.delivery_failed")]
+    [InlineData("unrecognized.confidential", null)]
+    public void Failure_history_retains_only_known_codes(string issue, string? expected)
+    {
+        var store = new InstitutionDeploymentResultStore(root);
+        store.Begin(world, id, DateTimeOffset.UtcNow);
+        store.Record(new(id, false, [issue], DateTimeOffset.UtcNow));
+        Assert.Equal(expected, Assert.Single(new InstitutionDeploymentResultStore(root).List()).FailureCode);
+        Assert.DoesNotContain("confidential", File.ReadAllText(Directory.GetFiles(root).Single()));
+    }
+
     public void Dispose() => Directory.Delete(root, true);
 }

@@ -39,10 +39,6 @@
     <ProjectReference Include="$(MSBuildThisFileDirectory)runtime/src/Provisioning/Aetheric.Provisioning.Application/Aetheric.Provisioning.Application.csproj" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)runtime/src/Provisioning/Aetheric.Provisioning.Registry/Aetheric.Provisioning.Registry.csproj" />
   </ItemGroup>
-  <!-- Deployment patch: resolve the audited transitive package to its security release. -->
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Aetheric.Provisioning.Components'">
-    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
-  </ItemGroup>
   <!-- Resolve transitive test dependencies to their .NET 10 security servicing release. -->
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'AethericAdmin.Tests'">
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />

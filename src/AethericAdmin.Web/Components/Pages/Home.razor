@@ -1,13 +1,68 @@
 @page "/"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using AethericAdmin.Web.Provisioning
+@using AethericAdmin.Web.Hosting
+@using AethericAdmin.Web.Maintenance.Jobs
+@using AethericForge.Runtime.Institutions.Campus
+@using AethericForge.Runtime.Institutions.Maintenance
+@inject IServiceProvider Services
+@inject InstitutionDeploymentResultStore Store
+@inject ActivationControl Activation
 
-<PageTitle>Aetheric Admin</PageTitle>
+<PageTitle>Overview · Aetheric Admin</PageTitle>
+<h1>Operational overview</h1>
+<div class="tiles">
+    <a href="/provisioning/institutions">Registered institutions<b>@PinnedInstitutions.All.Count</b>View catalogue →</a>
+    <a href="/deployments">Latest requests<b>@requests</b>Review deployments →</a>
+    <a href="/provisioning/institutions/world-forge">World Forge · Campus<b>@status.Observed</b>@status.Reconciliation →</a>
+</div>
+<h2>Maintenance</h2>
+<div class="tiles">
+    <a href="/maintenance/jobs">Scheduled jobs<b>@jobs</b>Manage schedules →</a>
+    <a href="/maintenance">Running jobs<b>@running</b>@latest →</a>
+</div>
+<h2>Recent deployments</h2>
+@if (history is null) { <p role="alert">Deployment history unavailable.</p> }
+else { <DeploymentHistory Attempts="history.Take(5).ToArray()" /> }
+<button disabled="@busy" @onclick="Refresh">Refresh overview</button>
 
-<h1>Aetheric Forge Back Office</h1>
-
-<ul>
-    <li><a href="/university">@Terminology.Terms.University setup</a></li>
-    <li><a href="/provisioning/institutions">Institution deployments</a></li>
-    <li><a href="/maintenance">Maintenance runs</a></li>
-    <li><a href="/maintenance/jobs">Maintenance jobs</a></li>
-    <li><a href="/maintenance/credentials">Maintenance credentials</a></li>
-</ul>
+@code {
+    private bool busy;
+    private Attempt[]? history;
+    private ActivationStatus status = new(null, "Unknown", "Loading…");
+    private string jobs = "", running = "", latest = "", requests = "";
+    protected override Task OnInitializedAsync() => Refresh();
+    private async Task Refresh()
+    {
+        busy = true;
+        status = Activation.Status();
+        try
+        {
+            history = Store.List();
+            var current = history.DistinctBy(a => a.Institution).ToList();
+            requests = current.Count == 0 ? "None recorded" :
+                $"{current.Count(a => a.Succeeded == false)} failed · {current.Count(a => a.Succeeded == null)} unresolved";
+        }
+        catch { history = null; requests = "Unavailable"; }
+        jobs = running = "Loading…";
+        latest = "";
+        await Task.Yield();
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            var runs = await Services.GetRequiredService<ICampus>().Resolve<IOperationsFaculty>()
+                .Resolve<IMaintenance>().Caretaker.ListRunsAsync("aetheric-admin", timeout.Token);
+            running = runs.Count(r => r.Outcome == null && r.IsCollected).ToString();
+            latest = runs.OrderByDescending(r => r.Outcome?.OccurredAtUtc).FirstOrDefault()?.Outcome?.Status.ToString() ?? "No outcomes";
+        }
+        catch { running = "Unavailable"; }
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            var definitions = await Services.GetRequiredService<IJobDefinitionStore>().ListAsync(timeout.Token);
+            jobs = definitions.Count(j => j.Enabled && j.CronSchedule != null).ToString();
+        }
+        catch { jobs = "Unavailable"; }
+        busy = false;
+    }
+}

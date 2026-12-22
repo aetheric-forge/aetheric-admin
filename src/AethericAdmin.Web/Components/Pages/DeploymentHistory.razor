@@ -1,0 +1,26 @@
+@using AethericAdmin.Web.Provisioning
+@if (Attempts.Length == 0)
+{
+    <p class="panel">No deployment requests recorded in Admin.</p>
+}
+else
+{
+    <table>
+        <thead><tr><th>Institution / request</th><th>Revision</th><th>Requested UTC</th><th>Outcome</th><th>Completed UTC</th></tr></thead>
+        <tbody>
+        @foreach (var row in Attempts)
+        {
+            <tr>
+                <td><a href="@($"/provisioning/institutions/{row.Institution}")">@PinnedInstitutions.Find(row.Institution)?.Name</a><br/><code>@row.RequestId</code></td>
+                <td><code>@row.Revision[..12]</code></td>
+                <td>@row.Requested.ToString("u")</td>
+                <td><span class="badge @(row.Succeeded switch { true => "text-bg-success", false => "text-bg-danger", _ => "text-bg-warning" })">@row.State</span></td>
+                <td>@(row.Completed?.ToString("u") ?? "—")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+@code {
+    [Parameter, EditorRequired] public Attempt[] Attempts { get; set; } = [];
+}

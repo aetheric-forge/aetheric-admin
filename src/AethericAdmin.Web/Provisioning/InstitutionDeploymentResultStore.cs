@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace AethericAdmin.Web.Provisioning;
 
 public sealed record Attempt(Guid RequestId, string Institution, string Revision, DateTimeOffset Requested,
-    bool? Succeeded = null, DateTimeOffset? Completed = null, bool Unconfirmed = false)
+    bool? Succeeded = null, DateTimeOffset? Completed = null, bool Unconfirmed = false, string? FailureCode = null)
 {
     [System.Text.Json.Serialization.JsonIgnore]
     public string State => Succeeded switch
@@ -67,6 +67,25 @@ public sealed class InstitutionDeploymentResultStore(string directory)
     }
 
     public void Unconfirmed(Guid id) => Update(id, a => a with { Unconfirmed = true });
+    // Worker versions may send a bare code, a review message or a step outcome.
+    // Never retain arbitrary provider text, source paths or error targets.
+    private static string? SafeFailure(IReadOnlyList<string>? issues)
+    {
+        foreach (var issue in issues ?? [])
+        {
+            var code = issue?.Split(':', 2)[0];
+            if (code is "source.rate_limited" or "source.network" or "source.timeout" or "source.not_found"
+                or "source.http" or "source.response" or "source.commit_mismatch" or "review.source_missing"
+                or "deployment.connection_changed" or "deployment.superseded" or "consumer.delivery_failed"
+                or "consumer.module_delivery_unconfigured" or "consumer.target_identity_mismatch"
+                or "consumer.target_unconfigured" or "consumer.scoped_credentials_missing")
+                return code;
+            if (issue == "owned:knowledge: Failed (operation.failed)") return "knowledge.operation_failed";
+        }
+        return null;
+    }
+
     public void Record(InstitutionDeploymentCompleted result) => Update(result.RequestId,
-        a => a with { Succeeded = result.Succeeded, Completed = result.CompletedAtUtc, Unconfirmed = false });
+        a => a with { Succeeded = result.Succeeded, Completed = result.CompletedAtUtc, Unconfirmed = false,
+            FailureCode = result.Succeeded ? null : SafeFailure(result.Issues) });
 }

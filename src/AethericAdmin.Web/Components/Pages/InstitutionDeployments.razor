@@ -78,7 +78,7 @@ else if (PinnedInstitutions.Find(Id) is { } institution)
     </div>
     <h2>Deployment history</h2>
     <button @onclick="Refresh">Refresh results</button>
-    @if (last?.Succeeded == false) { <p role="alert">Review the request ID in Operations before retrying.</p> }
+    @if (last?.Succeeded == false) { <p role="alert">@Guidance(last.FailureCode)</p> }
     <DeploymentHistory Attempts="rows" />
 }
 else { <h1>Institution not registered</h1> }
@@ -88,6 +88,21 @@ else { <h1>Institution not registered</h1> }
     private Attempt[]? _history;
     private string? _error;
     private bool _busy;
+    private static string Guidance(string? code) => code switch
+    {
+        "source.rate_limited" => "GitHub denied the public source request. Check the worker’s GitHub quota and any retry interval before retrying.",
+        "source.network" or "source.timeout" => "Operations could not reach GitHub. Check the worker’s DNS, HTTPS access and trusted certificates.",
+        "source.not_found" or "source.commit_mismatch" => "Check the pinned GitHub revision and both YAML paths before retrying.",
+        "review.source_missing" or "source.http" or "source.response" => "Operations could not load a valid definition and bindings. Check public GitHub access from the worker. This can happen before a catalogue entry exists.",
+        "deployment.connection_changed" => "The backing connection changed. Verify the original resource owner and endpoint before retrying.",
+        "deployment.superseded" => "A newer request already exists. Refresh to review its result.",
+        "knowledge.operation_failed" => "The knowledge resource operation failed. Check MongoDB connectivity and provisioning permissions.",
+        "consumer.delivery_failed" or "consumer.module_delivery_unconfigured" or "consumer.target_identity_mismatch"
+            or "consumer.target_unconfigured" or "consumer.scoped_credentials_missing" =>
+            "Resources were provisioned but scoped delivery failed. Check the Operations consumer target and volume permissions before retrying.",
+        _ => "No detailed failure code was recorded. Check worker access to the pinned source and existing resources before retrying."
+    };
+
     private static string Purpose(PinnedInstitution module) => module.Id == "world-forge"
         ? "Create and steward persistent fictional worlds." : "Preserve canonical articles and durable knowledge.";
     protected override void OnParametersSet() => Refresh();

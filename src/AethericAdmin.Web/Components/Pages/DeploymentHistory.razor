@@ -15,7 +15,7 @@ else
                 <td><code>@row.Revision[..12]</code></td>
                 <td>@row.Requested.ToString("u")</td>
                 <td><span class="badge @(row.Succeeded switch { true => "text-bg-success", false => "text-bg-danger", _ => "text-bg-warning" })">@row.State</span>
-                    @if (row.FailureCode is { } code) { <br/><code>@code</code> }
+                    @if (row.FailureCode is { } code) { <br/><code>@(code)</code> }
                 </td>
                 <td>@(row.Completed?.ToString("u") ?? "—")</td>
             </tr>

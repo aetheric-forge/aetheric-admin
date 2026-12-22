@@ -14,12 +14,14 @@
 <main class="container py-5">
     <p class="text-uppercase">Operations @Terminology.Terms.Faculty</p>
     <h1>Maintenance runs</h1>
+    <a href="/maintenance/jobs">Manage jobs</a> · <a href="/maintenance/credentials">SSH credentials</a>
+    <button @onclick="Load">Refresh history</button>
     <p class="text-muted">Jobs run automatically every 24 hours. You can also trigger a job immediately below.</p>
 
     <div class="d-flex flex-wrap gap-2 mt-4">
         @foreach (var worker in Workers)
         {
-            <button class="btn btn-outline-primary" disabled="@(_runningJob == worker.Job)" @onclick="() => RunNowAsync(worker)">
+            <button class="btn btn-outline-primary" disabled="@(unavailable || _runningJob != null)" @onclick="() => RunNowAsync(worker)">
                 @if (_runningJob == worker.Job)
                 {
                     <text>Running @worker.Job…</text>
@@ -78,10 +80,10 @@
                             <td>@(run.Outcome?.RemainingCount.ToString() ?? "—")</td>
                             <td class="small text-muted">@(run.Outcome is null ? "—" : run.Outcome.OccurredAtUtc.ToLocalTime().ToString("g"))</td>
                         </tr>
-                        @if (run.Outcome?.FailureReason is { Length: > 0 } reason)
+                        @if (run.Outcome?.FailureReason is { Length: > 0 })
                         {
                             <tr>
-                                <td colspan="6" class="small text-danger">@reason</td>
+                                <td colspan="6" class="small text-danger">Review the job configuration and restricted execution records. Provider output is withheld.</td>
                             </tr>
                         }
                     }
@@ -134,14 +136,10 @@
         finally
         {
             _runningJob = null;
-            await ReloadAsync();
+            await Load();
         }
     }
 
-    private async Task ReloadAsync()
-    {
-        _runs = await Caretaker.ListRunsAsync(Domain, CancellationToken.None);
-    }
 
     private ICaretaker Caretaker =>
         Campus.Resolve<IOperationsFaculty>().Resolve<IMaintenance>().Caretaker;

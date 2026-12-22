@@ -26,7 +26,9 @@ else
     <p>@(publication is null ? (ended ? "Ended. The page uses its normal content." : "Draft. No active publication.") : $"Active on {publication.WebsiteId}{publication.IntakePath}, from draft revision {publication.DraftRevision}.")</p>
     <p>Saving a draft leaves live content unchanged. Save and publish updates the designated page.</p>
     <EditForm Model="form" OnSubmit="SaveDraftAsync">
-        <fieldset disabled="@busy">
+        <fieldset class="campaign" disabled="@busy">
+            <legend>Campaign details</legend>
+            <div class="form-grid">
             <label>Slug <InputText @bind-Value="form.Id" disabled="@(form.Revision > 0)" /></label>
             <label>Name <InputText @bind-Value="form.Name" /></label>
             <label>Website <InputSelect @bind-Value="form.WebsiteId"><option value="blackcircuit">Black Circuit</option><option value="aetheric-forge">Aetheric Forge</option></InputSelect></label>
@@ -35,7 +37,9 @@ else
             <label>Audience <InputText @bind-Value="form.Audience" /></label>
             <label>Objective <InputText @bind-Value="form.Objective" /></label>
             <label>Private notes <InputTextArea @bind-Value="form.Notes" /></label>
+            </div>
             <h2>Website content</h2>
+            <div class="form-grid">
             <label>Headline <InputText @bind-Value="form.Headline" /></label>
             <label>Summary <InputTextArea @bind-Value="form.Summary" /></label>
             <label>Body <InputTextArea @bind-Value="form.Body" /></label>
@@ -44,7 +48,9 @@ else
             <label>Hero image URL <InputText @bind-Value="form.ImageUrl" /></label>
             <label>Hero image alternative text <InputText @bind-Value="form.ImageAlt" /></label>
             <label>Featured offering slugs, comma separated <InputText @bind-Value="form.OfferingIds" /></label>
+            </div>
             <h2>SEO and social previews</h2>
+            <div class="form-grid">
             <label>SEO title <InputText @bind-Value="form.SeoTitle" /></label>
             <label>SEO description <InputTextArea @bind-Value="form.SeoDescription" /></label>
             <label>Social title <InputText @bind-Value="form.SocialTitle" /></label>
@@ -52,6 +58,7 @@ else
             <label>Social image URL <InputText @bind-Value="form.SocialImageUrl" /></label>
             <label>Social image alternative text <InputText @bind-Value="form.SocialImageAlt" /></label>
             <label>Structured data JSON <InputTextArea @bind-Value="form.StructuredData" /></label>
+            </div>
             <button type="submit">Save draft</button>
             <button type="button" @onclick="PublishAsync">@(publication is null ? "Save and publish" : "Save and republish")</button>
             @if (publication is not null)

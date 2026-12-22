@@ -93,3 +93,9 @@ summary { cursor:pointer; font-weight:650; color:#076b64 }
 #workspace .university-setup button { background:#086e65 }
 #workspace .university-setup .setup-notice { background:#e3f4f2; border-color:#087f72 }
 @media(max-width:1000px) { #workspace .setup-grid { grid-template-columns:1fr } }
+.campaign { border:0; min-width:0; padding:0 }
+.campaign legend { font-size:1.2rem; font-weight:650 }
+.campaign .form-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr)); margin-bottom:1.5rem }
+.campaign :is(p,label:has(textarea)) { grid-column:1/-1; margin:0 }
+.campaign textarea { min-height:6rem }
+.campaign select { display:block; width:100% }

@@ -1,0 +1,22 @@
+services:
+  web:
+    restart: unless-stopped
+    environment:
+      Activation__DesiredDirectory: /activation/desired
+      Activation__ObservedDirectory: /activation/observed
+      Activation__WorldForgeDirectory: /activation/world-forge
+      Provisioning__Consumers__Environment: production
+    volumes:
+      - desired:/activation/desired:ro
+      - observed:/activation/observed
+      - world-forge:/activation/world-forge:ro
+volumes:
+  desired:
+    external: true
+    name: ${ACTIVATION_PREFIX:?set an environment-specific prefix}-desired
+  observed:
+    external: true
+    name: ${ACTIVATION_PREFIX:?set an environment-specific prefix}-observed
+  world-forge:
+    external: true
+    name: ${ACTIVATION_PREFIX:?set an environment-specific prefix}-world-forge

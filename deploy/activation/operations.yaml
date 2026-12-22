@@ -1,0 +1,11 @@
+services:
+  operations:
+    environment:
+      Provisioning__Consumers__Environment: production
+    volumes:
+      # Identity(repository, institution, environment) for the pinned production bindings.
+      - world-forge:/data/consumers/5dbddce4c71de329e5ad5c8a4a2d1a3638cb56b1da9b4586fc148139b14040b9
+volumes:
+  world-forge:
+    external: true
+    name: ${ACTIVATION_PREFIX:?set an environment-specific prefix}-world-forge

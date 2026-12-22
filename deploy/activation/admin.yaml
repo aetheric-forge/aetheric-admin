@@ -1,0 +1,15 @@
+services:
+  admin:
+    environment:
+      Activation__DesiredDirectory: /activation/desired
+      Activation__ObservedDirectory: /activation/observed
+    volumes:
+      - desired:/activation/desired
+      - observed:/activation/observed:ro
+volumes:
+  desired:
+    external: true
+    name: ${ACTIVATION_PREFIX:?set an environment-specific prefix}-desired
+  observed:
+    external: true
+    name: ${ACTIVATION_PREFIX:?set an environment-specific prefix}-observed

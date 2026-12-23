@@ -39,9 +39,8 @@ confirming recovery. Deploying the code alone does not start recovery.
    first. If interrupted, preview again. Existing matches are preserved and
    conflicts block recovery. The process does not restore Administration or
    Decisions, provision services, rotate credentials or enable modules.
-6. Once both records are present, use the **Campus** deployment ID for
-   `CAMPUS_DEPLOYMENT_ID` below. Preserve the overrides in the delivery controller's
-   service configuration when updating the deployment.
+6. Once both records are present, open Institutions → Federation. Admin
+   looks up the production Campus when you choose Provision.
 
 ## External Relations under Federation
 
@@ -54,13 +53,14 @@ the separate scoped consumer volume. Admin never mounts it.
 1. Use a matching Admin, Operations and full Campus Web release. Upgrade the
    worker separately, retaining its existing catalog, secrets and data. Verify
    that the Campus has Registry sign-in and administrator authorization configured.
-2. Set CAMPUS_DEPLOYMENT_ID from the provisioned Campus record. Use the catalog
-   ID of its federation-faculty for FEDERATION_DEPLOYMENT_ID. If the faculty is
-   absent, the pinned production projection computes
+2. Choose Institutions → Federation → Provision, then refresh until successful.
+   Admin asks Operations for the unique provisioned production Campus and later
+   resolves Federation under that Campus for External Relations. Only use the
+   optional Admin override to select explicit IDs. Remove stale overrides to
+   restore automatic lookup. Web still requires FEDERATION_DEPLOYMENT_ID as its
+   trusted owner. Verify the Federation record and ancestry before configuring
+   Web. The pinned production Federation deployment ID is
    `7c6a10cb6fa9ec40c988f0b561648d014b4da5aaf8dc75825c6f2a1feed8aa42`.
-   Use Institutions → Federation to register it under Campus once, then verify
-   the catalog record and ancestry before provisioning the office. This step
-   requests no infrastructure credentials. Do not duplicate an existing owner.
 3. Pre-create the private volume named with ACTIVATION_PREFIX and the suffix
    -external-relations. Verify matching worker and Web file permissions. The
    Operations mount selects the production deployment identity for

@@ -1,5 +1,5 @@
 services:
   admin:
     environment:
-      Activation__CampusDeploymentId: ${CAMPUS_DEPLOYMENT_ID:?set the owning Campus catalog ID}
-      Activation__FederationDeploymentId: ${FEDERATION_DEPLOYMENT_ID:?set the owning Federation catalog ID}
+      Activation__CampusDeploymentId: ${CAMPUS_DEPLOYMENT_ID:-}
+      Activation__FederationDeploymentId: ${FEDERATION_DEPLOYMENT_ID:-}

@@ -11,6 +11,55 @@ namespace AethericAdmin.Tests;
 
 public sealed class PinnedInstitutionDeploymentTests
 {
+    private static InstitutionDeployment Entry(string id, string repository, string? parent = null, string environment = "production")
+    {
+        var source = new SourceProvenance(repository, new string('0', 40), "institution.yaml", "hash");
+        var key = InstitutionDeploymentAttempt.Identity(repository, id, environment);
+        var attempt = new InstitutionDeploymentAttempt(key, Guid.NewGuid(), id, id, "", "1", environment,
+            parent is null ? null : new DeploymentParent("owner", "rev", parent, System.Collections.Immutable.ImmutableDictionary<string, string>.Empty),
+            source, source, "plan", InstitutionDeploymentStatus.Succeeded, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow,
+            System.Collections.Immutable.ImmutableDictionary<string, ProvisionedResource>.Empty, [], []);
+        return new(key, attempt, attempt);
+    }
+
+    private static readonly InstitutionDeployment Campus = Entry("campus", "https://forms.aetheric-forge.internal/campus");
+
+    [Theory]
+    [InlineData("federation-faculty")]
+    [InlineData("external-relations")]
+    public async Task Resolves_provisioned_parent_from_live_catalog_before_deploying(string id)
+    {
+        var module = PinnedInstitutions.Find(id)!;
+        var federation = Entry("federation-faculty", module.Repository, Campus.DeploymentId);
+        var lookup = new InstitutionCatalogLookup();
+        var post = new RecordingPostService(lookup, [Campus, federation, Entry("campus", "test", environment: "test")]);
+        var credentials = new FakeCredentialStore();
+        credentials.Set("mongo", new("host", 27017, "test", "secret"));
+        await new PinnedInstitutionDeployment(credentials, post, catalog: lookup).SubmitAsync(module, default);
+        Assert.Equal(2, post.Published.Count);
+        Assert.Equal(Worker.InstitutionCatalogPost.RequestReference().Address, post.Published[0].Reference.Address);
+        Assert.Equal(Worker.InstitutionCatalogPost.ResultReference().Contract, lookup.Contract);
+        var request = Assert.IsType<InstitutionDeploymentRequested>(post.Published[1].Message);
+        Assert.Equal(id == "external-relations" ? federation.DeploymentId : Campus.DeploymentId, request.Parent!.DeploymentId);
+    }
+
+    [Fact]
+    public async Task Missing_ambiguous_and_unrelated_owners_never_publish_a_deployment()
+    {
+        var module = PinnedInstitutions.Find("external-relations")!;
+        foreach (var records in new InstitutionDeployment[][] {
+            [], [Campus with { Provisioned = null }], [Campus, Entry("campus", "other")],
+            [Campus, Entry("federation-faculty", module.Repository, "wrong")],
+            [Campus, Entry("federation-faculty", "wrong", Campus.DeploymentId)] })
+        {
+            var lookup = new InstitutionCatalogLookup();
+            var post = new RecordingPostService(lookup, records);
+            var deploy = new PinnedInstitutionDeployment(new FakeCredentialStore(), post, catalog: lookup);
+            await Assert.ThrowsAsync<PinnedInstitutionDeployment.MissingOwnerException>(() => deploy.SubmitAsync(module, default));
+            Assert.IsType<InstitutionCatalogRequested>(Assert.Single(post.Published).Message);
+        }
+    }
+
     private static PinnedInstitution Library => PinnedInstitutions.Find("library")!;
 
     [Theory]
@@ -130,13 +179,20 @@ public sealed class PinnedInstitutionDeploymentTests
             Task.FromResult(_credentials.TryGetValue(system, out var credential) ? credential : null);
     }
 
-    private sealed class RecordingPostService : IPostService
+    private sealed class RecordingPostService(InstitutionCatalogLookup? lookup = null, InstitutionDeployment[]? records = null) : IPostService
     {
         public List<(IPostReference Reference, object? Message, IPostMetadata? Metadata)> Published { get; } = [];
         public Task<IPostReference> AcceptAsync(IPostEnvelope envelope, CancellationToken ct = default) => throw new NotSupportedException();
         public Task<IPostEnvelope?> CollectAsync(IPostReference reference, CancellationToken ct = default) => throw new NotSupportedException();
         public Task PublishAsync<TMessage>(IPostReference reference, TMessage message, IPostMetadata? metadata = null, CancellationToken ct = default)
-        { Published.Add((reference, message, metadata)); return Task.CompletedTask; }
+        {
+            Published.Add((reference, message, metadata));
+            if (message is not InstitutionCatalogRequested query) return Task.CompletedTask;
+            var worker = JsonSerializer.Deserialize<Worker.InstitutionCatalogRequested>(JsonSerializer.Serialize(query))!;
+            Assert.Equal("production", worker.Environment);
+            var reply = new Worker.InstitutionCatalogReturned(worker.RequestId, records!);
+            return lookup!.ConsumeAsync(JsonSerializer.Deserialize<InstitutionCatalogReturned>(JsonSerializer.Serialize(reply))!, null!, ct);
+        }
         public Task SubscribeAsync<TMessage>(IPostReference reference, IMessageConsumer<TMessage> consumer, CancellationToken ct = default) =>
             throw new NotSupportedException();
     }

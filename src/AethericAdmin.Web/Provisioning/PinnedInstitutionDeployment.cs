@@ -44,10 +44,9 @@ public static class PinnedInstitutions
 
 /// <summary>Publishes an institution/deploy request for a pinned institution.</summary>
 public sealed class PinnedInstitutionDeployment(IRootCredentialStore credentialStore, IPostService postService, InstitutionDeploymentResultStore? history = null,
-    IConfiguration? configuration = null)
+    IConfiguration? configuration = null, InstitutionCatalogLookup? catalog = null)
 {
-    public sealed class MissingOwnerException(string owner)
-        : Exception($"Configure the provisioned {owner} deployment ID before submitting.");
+    public sealed class MissingOwnerException(string message) : Exception(message);
 
     public sealed class MissingCredentialException(string system)
         : Exception($"No root credential is stored for '{system}'. Add it through infrastructure bootstrap first.");
@@ -64,8 +63,13 @@ public sealed class PinnedInstitutionDeployment(IRootCredentialStore credentialS
         if (owner != null)
         {
             var id = configuration?[$"Activation:{owner}DeploymentId"];
-            if (id is null || !System.Text.RegularExpressions.Regex.IsMatch(id, @"\A[0-9a-f]{64}\z"))
-                throw new MissingOwnerException(owner);
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                if (catalog is null) throw new MissingOwnerException("Operations catalog lookup is unavailable.");
+                id = await catalog.ResolveAsync(postService, owner, configuration?["Activation:CampusDeploymentId"], ct);
+            }
+            if (!System.Text.RegularExpressions.Regex.IsMatch(id, @"\A[0-9a-f]{64}\z"))
+                throw new MissingOwnerException($"Invalid Activation__{owner}DeploymentId. Correct it or remove it for automatic catalog lookup.");
             // Operations resolves repository and revision from this catalog key.
             parent = new("", "", new Dictionary<string, string>(), id);
         }

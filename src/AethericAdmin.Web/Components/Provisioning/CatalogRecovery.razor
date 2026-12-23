@@ -1,0 +1,94 @@
+@using AethericAdmin.Web.Provisioning
+@using Microsoft.Extensions.DependencyInjection
+@inject IServiceProvider Services
+@inject CatalogAdoptionResultStore Results
+@inject IConfiguration Configuration
+
+<details class="envelope-review">
+    <summary>Recover an existing @T.University and @T.Campus</summary>
+    <p>Use the original production settings. Preview checks Operations checkpoints and live services.
+        Recovery only adds missing catalog records. It leaves infrastructure and credentials unchanged.</p>
+    <fieldset disabled="@busy">
+        <legend>Production catalog recovery</legend>
+        <label for="recovery-realm">Original Keycloak realm</label>
+        <input id="recovery-realm" maxlength="36" @bind="realm" @bind:event="oninput" @bind:after="Reset" />
+        <label for="recovery-campus">Original @T.Campus name</label>
+        <input id="recovery-campus" maxlength="100" @bind="campus" @bind:event="oninput" @bind:after="Reset" />
+        <button type="button" disabled="@(string.IsNullOrWhiteSpace(realm) || string.IsNullOrWhiteSpace(campus))"
+                @onclick="() => Send(null)">Preview recovery</button>
+    </fieldset>
+    <div role="status" aria-live="polite">
+        @if (error is not null)
+        {
+            <p class="setup-error">@error</p>
+        }
+        else if (request is { } id && result is null)
+        {
+            <p>Waiting for Operations…</p>
+            <button type="button" @onclick="() => Refresh(id)">Check recovery status</button>
+        }
+        else if (result is { } response)
+        {
+            @if (response.Error is not null)
+            {
+                <p class="setup-error">@response.Error</p>
+            }
+            else
+            {
+                @foreach (var step in response.Entries)
+                {
+                    <p><strong>@(step.Name switch { "University" => T.University, "Campus" => T.Campus, _ => step.Name })</strong> · @(step.Status switch { AdoptionStatus.Ready => "Ready to restore", AdoptionStatus.Restored => "Restored", _ => "Already recorded" })<br />Deployment ID <code style="overflow-wrap:anywhere">@step.DeploymentId</code></p>
+                }
+                @if (!applying && response.Entries.Any(step => step.Status == AdoptionStatus.Ready))
+                {
+                    <p>Review both IDs. Confirmation repeats all checks and adds the missing records. This preview expires after ten minutes.</p>
+                    <button type="button" disabled="@busy" @onclick="() => Send(response.RequestId)">Restore missing catalog records</button>
+                }
+                else
+                {
+                    <p>Both records are present. Use the @T.Campus deployment ID for <code>CAMPUS_DEPLOYMENT_ID</code> in the Admin activation override before provisioning Federation.</p>
+                }
+            }
+        }
+    </div>
+</details>
+
+@code {
+    private Terms T => Terminology.Terms;
+    private string realm = "", campus = "";
+    private bool busy, applying;
+    private string? error;
+    private Guid? request;
+    private CatalogAdoptionCompleted? result;
+    protected override void OnInitialized() => realm = Configuration["Keycloak:Realm"] ?? "";
+
+    private void Reset()
+    {
+        request = null;
+        result = null;
+        error = null;
+    }
+
+    private void Refresh(Guid id)
+    {
+        if (id == request) result = Results.TryGet(id);
+    }
+
+    private async Task Send(Guid? preview)
+    {
+        if (busy || preview is not null && (applying || result?.RequestId != preview || result.Error is not null)) return;
+        Reset();
+        busy = true;
+        applying = preview.HasValue;
+        try
+        {
+            var submission = Services.GetRequiredService<UniversityBootstrapSubmission>();
+            request = await submission.RecoverAsync(realm.Trim(), campus.Trim(), preview, default);
+            Refresh(request.Value);
+        }
+        catch (ArgumentException) { error = $"Check the original realm and {T.Campus} name."; }
+        catch (UniversityBootstrapSubmission.MissingCredentialException ex) { error = ex.Message; }
+        catch (Exception) { error = "Unable to contact Operations. Check the broker and worker, then preview again."; }
+        finally { busy = false; }
+    }
+}

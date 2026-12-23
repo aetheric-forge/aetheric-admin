@@ -16,6 +16,33 @@ Only Admin writes desired state. Only Operations writes scoped configuration. On
 
 Library retains host-managed activation because other Campus facilities depend on it. Admission of additional modules requires reviewed code, bindings, dependency checks and a separate scoped slot. Bootstrap, reverse proxy trust, authorization and CI remain independent of the activation directories.
 
+## Recover a missing production Campus catalog entry
+
+Deploy the matching Operations worker and Admin first. Keep the original Operations
+data volume, encryption key and service endpoints. Back up the data and key before
+confirming recovery. Deploying the code alone does not start recovery.
+
+1. Open **University** (`/university`) and expand **Recover an existing University and Campus**.
+   Enter the original Keycloak realm and Campus name. The name determines the
+   resource names in the original bindings. Leave the new University form alone.
+2. Choose **Preview recovery**, then **Check recovery status**. Preview reads the
+   original checkpoints, validates saved credential references and checks the
+   Registry client secret and roles, Library login and database role, Post Office
+   permissions, Archive bucket existence and Workbench registration. It does not
+   test an AMQP login or audit bucket policies. It writes no catalog records.
+3. If verification fails, check the original settings, provider access and backups.
+   A plan ID cannot be used as a deployment ID. Never rerun bootstrap to force a match.
+4. Review both deployment IDs. Choose **Restore missing catalog records** only
+   when ready. Confirmation repeats verification. A newer preview, worker restart,
+   input change or ten-minute timeout requires a fresh preview.
+5. Check recovery status. Each missing record is saved separately, University
+   first. If interrupted, preview again. Existing matches are preserved and
+   conflicts block recovery. The process does not restore Administration or
+   Decisions, provision services, rotate credentials or enable modules.
+6. Once both records are present, use the **Campus** deployment ID for
+   `CAMPUS_DEPLOYMENT_ID` below. Preserve the overrides in the delivery controller's
+   service configuration when updating the deployment.
+
 ## External Relations under Federation
 
 The optional overrides in [external-relations](external-relations/) extend the

@@ -135,11 +135,14 @@ public sealed class UniversityDraftTests
         services.AddSingleton<UniversityBootstrapSubmission>();
         services.AddSingleton<RabbitMqConnections>();
         services.AddSingleton<BootstrapResultStore>();
+        services.AddSingleton<CatalogAdoptionResultStore>();
         await using var provider = services.BuildServiceProvider();
         await using var renderer = new HtmlRenderer(provider, provider.GetRequiredService<ILoggerFactory>());
         var html = await renderer.Dispatcher.InvokeAsync(async () =>
             (await renderer.RenderComponentAsync<UniversitySetup>(ParameterView.Empty)).ToHtmlString());
         Assert.Contains("University name", html);
+        Assert.Contains("Preview recovery", html);
+        Assert.DoesNotContain("Restore missing catalog records", html);
         Assert.Contains("Campus name", html);
         Assert.Contains("Administration Faculty", html);
         Assert.Contains("Decisions Institution", html);
@@ -175,6 +178,7 @@ public sealed class UniversityDraftTests
         services.AddSingleton<IRegistryBootstrapStore>(store);
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
         services.AddSingleton<BootstrapResultStore>();
+        services.AddSingleton<CatalogAdoptionResultStore>();
         await using var provider = services.BuildServiceProvider();
         await using var renderer = new HtmlRenderer(provider, provider.GetRequiredService<ILoggerFactory>());
         await renderer.Dispatcher.InvokeAsync(async () =>
@@ -195,6 +199,7 @@ public sealed class UniversityDraftTests
         services.AddSingleton<UniversityBootstrapSubmission>();
         services.AddSingleton<RabbitMqConnections>();
         services.AddSingleton<BootstrapResultStore>();
+        services.AddSingleton<CatalogAdoptionResultStore>();
         await using var provider = services.BuildServiceProvider();
         await provider.GetRequiredService<TerminologyService>().SaveAsync(new("corporate"));
         await using var renderer = new HtmlRenderer(provider, provider.GetRequiredService<ILoggerFactory>());
@@ -202,6 +207,7 @@ public sealed class UniversityDraftTests
             (await renderer.RenderComponentAsync<UniversitySetup>(ParameterView.Empty)).ToHtmlString());
         Assert.Contains("Enterprise name", html);
         Assert.Contains("OfficeLocation name", html);
+        Assert.Contains("Original OfficeLocation name", html);
         Assert.Contains("Administration Corporation", html);
         Assert.Contains("Decisions Division", html);
         Assert.Contains("Define an Enterprise", html);
@@ -241,6 +247,7 @@ public sealed class UniversityDraftTests
         services.AddSingleton<UniversityBootstrapSubmission>();
         services.AddSingleton<RabbitMqConnections>();
         services.AddSingleton<BootstrapResultStore>();
+        services.AddSingleton<CatalogAdoptionResultStore>();
         await using var provider = services.BuildServiceProvider();
         await using var renderer = new HtmlRenderer(provider, provider.GetRequiredService<ILoggerFactory>());
         await renderer.Dispatcher.InvokeAsync(async () =>

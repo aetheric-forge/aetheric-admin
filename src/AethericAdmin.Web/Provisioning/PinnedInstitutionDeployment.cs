@@ -23,11 +23,17 @@ public static class PinnedInstitutions
 {
     // Must match aetheric-web's institution-modules.json pin: the web shell only accepts a
     // consumer artifact whose deployment identity matches the module it loaded.
+    private const string RelationsRepo = "https://github.com/aetheric-forge/external-relations";
+    private const string RelationsRevision = "90ed4a13caef40655d9b2dca0892ed2644ab9642";
     public static IReadOnlyList<PinnedInstitution> All { get; } =
     [
         new("library", "Library", "https://github.com/aetheric-forge/library",
             "566b816ecfd884b4a502e2de254610d6bd149925",
             "institution/library.yaml", "institution/library.bindings.yaml", ["mongo"]),
+        new("federation-faculty", "Federation", RelationsRepo, RelationsRevision,
+            "institution/federation.yaml", "institution/federation.bindings.yaml", []),
+        new("external-relations", "External Relations", RelationsRepo, RelationsRevision,
+            "institution/discovery.yaml", "institution/external-relations.bindings.yaml", ["mongo"]),
         new("world-forge", "World Forge", "https://github.com/aetheric-forge/world-forge",
             "e3cabc6219c4cb9acc5a0c05cb0ff79e54d375af",
             "institution/world-forge.yaml", "institution/world-forge.bindings.yaml", ["mongo"]),
@@ -37,13 +43,32 @@ public static class PinnedInstitutions
 }
 
 /// <summary>Publishes an institution/deploy request for a pinned institution.</summary>
-public sealed class PinnedInstitutionDeployment(IRootCredentialStore credentialStore, IPostService postService, InstitutionDeploymentResultStore? history = null)
+public sealed class PinnedInstitutionDeployment(IRootCredentialStore credentialStore, IPostService postService, InstitutionDeploymentResultStore? history = null,
+    IConfiguration? configuration = null)
 {
+    public sealed class MissingOwnerException(string owner)
+        : Exception($"Configure the provisioned {owner} deployment ID before submitting.");
+
     public sealed class MissingCredentialException(string system)
         : Exception($"No root credential is stored for '{system}'. Add it through infrastructure bootstrap first.");
 
     public async Task<Guid> SubmitAsync(PinnedInstitution institution, CancellationToken ct)
     {
+        InstitutionParentIdentity? parent = null;
+        var owner = institution.Id switch
+        {
+            "federation-faculty" => "Campus",
+            "external-relations" => "Federation",
+            _ => null
+        };
+        if (owner != null)
+        {
+            var id = configuration?[$"Activation:{owner}DeploymentId"];
+            if (id is null || !System.Text.RegularExpressions.Regex.IsMatch(id, @"\A[0-9a-f]{64}\z"))
+                throw new MissingOwnerException(owner);
+            // Operations resolves repository and revision from this catalog key.
+            parent = new("", "", new Dictionary<string, string>(), id);
+        }
         var credentials = new Dictionary<string, BootstrapRootCredentialPayload>(StringComparer.Ordinal);
         foreach (var system in institution.RequiredSystems)
         {
@@ -59,7 +84,7 @@ public sealed class PinnedInstitutionDeployment(IRootCredentialStore credentialS
             institution.DefinitionPath,
             institution.BindingsPath,
             credentials,
-            Parent: null,
+            Parent: parent,
             DateTimeOffset.UtcNow);
 
         history?.Begin(institution, request.RequestId, request.RequestedAtUtc);

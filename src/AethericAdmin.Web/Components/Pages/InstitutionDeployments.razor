@@ -41,15 +41,15 @@ else if (PinnedInstitutions.Find(Id) is { } institution)
     var rows = _history.Where(a => a.Institution == Id).ToArray();
     var last = rows.FirstOrDefault();
     var success = rows.FirstOrDefault(a => a.Succeeded == true && a.Revision == institution.Revision);
-    var world = Id == "world-forge";
+    var managed = Id is "world-forge" or "external-relations";
     <h1>@institution.Name</h1>
     <p>@Purpose(institution)</p>
     <div class="tiles">
         <section class="panel">
-            <h2>Registered · @(world ? "0.1.0" : "1.0.0")</h2>
+            <h2>Registered · @(managed ? "0.1.0" : "1.0.0")</h2>
             <dl><dt>Host</dt><dd>Campus Web</dd>
                 <dt>Reviewed source</dt><dd><a href="@(institution.Repository + "/tree/" + institution.Revision)">@institution.Repository</a><br/><code>@institution.Revision</code></dd>
-                <dt>Owned infrastructure</dt><dd>MongoDB · knowledge</dd>
+                <dt>Owned infrastructure</dt><dd>@(institution.Id == "federation-faculty" ? "None · Campus faculty" : "MongoDB · knowledge")</dd>
                 <dt>Provisioned at this revision</dt><dd>@(success == null ? "Unconfirmed" : success.Completed?.ToString("u"))</dd>
             </dl>
             <button disabled="@(_busy || last?.InFlight == true)"
@@ -57,17 +57,17 @@ else if (PinnedInstitutions.Find(Id) is { } institution)
         </section>
         <section class="panel">
             <h2>Activation</h2>
-            @if (world)
+            @if (managed)
             {
-                var status = Activation.Status();
+                var status = Activation.Status(institution.Id);
                 <dl><dt>Desired</dt><dd>@(status.Desired == null ? "Unknown" : status.Desired.Enabled ? "Enabled" : "Disabled")</dd>
                     <dt>Observed host state</dt><dd>@status.Observed</dd>
                     <dt>Reconciliation</dt><dd>@status.Reconciliation</dd></dl>
                 @if (Activation.Configured)
                 {
                     <p>Changes restart Campus. Disabling retains all data. After reprovisioning, enable the new request to approve its credentials.</p>
-                    <button disabled="@(_busy || last != success || success == null)" @onclick="() => Change(true)">Enable</button>
-                    <button disabled="@_busy" @onclick="() => Change(false)">Disable</button>
+                    <button disabled="@(_busy || last != success || success == null)" @onclick="() => Change(institution, true)">Enable</button>
+                    <button disabled="@_busy" @onclick="() => Change(institution, false)">Disable</button>
                 }
             }
             else
@@ -90,6 +90,8 @@ else { <h1>Institution not registered</h1> }
     private bool _busy;
     private static string Guidance(string? code) => code switch
     {
+        "parent.catalog_unavailable" or "parent.owner_mismatch" or "parent.environment_mismatch" =>
+            "Check that the configured owner is provisioned in this environment and matches the existing deployment.",
         "source.rate_limited" => "GitHub denied the public source request. Check the worker’s GitHub quota and any retry interval before retrying.",
         "source.network" or "source.timeout" => "Operations could not reach GitHub. Check the worker’s DNS, HTTPS access and trusted certificates.",
         "source.not_found" or "source.commit_mismatch" => "Check the pinned GitHub revision and both YAML paths before retrying.",
@@ -103,8 +105,13 @@ else { <h1>Institution not registered</h1> }
         _ => "No detailed failure code was recorded. Check worker access to the pinned source and existing resources before retrying."
     };
 
-    private static string Purpose(PinnedInstitution module) => module.Id == "world-forge"
-        ? "Create and steward persistent fictional worlds." : "Preserve canonical articles and durable knowledge.";
+    private static string Purpose(PinnedInstitution module) => module.Id switch
+    {
+        "external-relations" => "Federation · Discover external Subjects and preserve sourced research.",
+        "federation-faculty" => "Register the Envoy’s faculty under Campus only if it has no catalog entry.",
+        "world-forge" => "Create and steward persistent fictional worlds.",
+        _ => "Preserve canonical articles and durable knowledge."
+    };
     protected override void OnParametersSet() => Refresh();
     private void Refresh()
     {
@@ -112,10 +119,10 @@ else { <h1>Institution not registered</h1> }
         try { _history = Store.List(); }
         catch { _history = null; _error = "Deployment history unavailable. Check state storage."; }
     }
-    private async Task Change(bool enabled)
+    private async Task Change(PinnedInstitution institution, bool enabled)
     {
-        if (!await Browser.InvokeAsync<bool>("confirm", $"{(enabled ? "Enable" : "Disable")} World Forge and restart Campus?")) return;
-        try { Activation.Set(enabled); Refresh(); }
+        if (!await Browser.InvokeAsync<bool>("confirm", $"{(enabled ? "Enable" : "Disable")} {institution.Name} and restart Campus?")) return;
+        try { Activation.Set(enabled, institution.Id); Refresh(); }
         catch { _error = "Could not record activation. Refresh and verify provisioning and storage."; }
     }
     private async Task Submit(PinnedInstitution institution, bool retry)
@@ -127,6 +134,7 @@ else { <h1>Institution not registered</h1> }
             await Services.GetRequiredService<PinnedInstitutionDeployment>().SubmitAsync(institution, default);
             Refresh();
         }
+        catch (PinnedInstitutionDeployment.MissingOwnerException ex) { _error = ex.Message; }
         catch (PinnedInstitutionDeployment.MissingCredentialException ex) { _error = ex.Message; }
         catch { Refresh(); _error = "Submission not confirmed. Check pending requests, storage and the Operations broker before retrying."; }
         finally { _busy = false; }

@@ -47,9 +47,20 @@ public sealed class OfficeTests : IDisposable
         Assert.Equal("Unknown", control.Status().Observed);
         Report(DateTimeOffset.UtcNow);
         Assert.Equal("Confirmed", control.Status().Reconciliation);
+        const string other = "external-relations";
+        Assert.Throws<InvalidOperationException>(() => control.Set(true, other));
+        var request = Guid.NewGuid();
+        store.Begin(PinnedInstitutions.Find(other)!, request, DateTimeOffset.UtcNow);
+        store.Record(new(request, true, [], DateTimeOffset.UtcNow));
+        control.Set(true, other);
+        Assert.Equal(request, control.Status(other).Desired!.Request);
+        Assert.Equal("Confirmed", control.Status().Reconciliation);
+        control.Set(false, other);
+        Assert.False(control.Status(other).Desired!.Enabled);
+        Assert.True(control.Status().Desired!.Enabled);
         control.Set(false);
         Assert.Equal("Pending", control.Status().Reconciliation);
-        Assert.True(Assert.Single(store.List()).Succeeded);
+        Assert.All(store.List(), item => Assert.True(item.Succeeded));
     }
 
     [Theory]

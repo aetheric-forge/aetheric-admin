@@ -15,3 +15,39 @@ Admin writes one atomic request record under the existing bootstrap state volume
 Only Admin writes desired state. Only Operations writes scoped configuration. Only Campus writes observations. Changes trigger the existing ten-second restart monitor. The supervisor must restart a cleanly exited host. Campus checks the exact request, deployment environment, scoped fields, MongoDB access and pinned bundle. It reports after startup every 30 seconds. Admin marks observations unknown after two minutes. Running describes a loaded module, not continuous database availability. A failed activation can be retried with Enable after correcting the prerequisite. Reprovisioning changes the approved request and requires Enable again. Disable never invokes teardown.
 
 Library retains host-managed activation because other Campus facilities depend on it. Admission of additional modules requires reviewed code, bindings, dependency checks and a separate scoped slot. Bootstrap, reverse proxy trust, authorization and CI remain independent of the activation directories.
+
+## External Relations under Federation
+
+The optional overrides in [external-relations](external-relations/) extend the
+existing activation mounts. For each service, layer its override **after** the
+corresponding file above. Keep the existing desired and observed directories.
+Each module has its own intent and confirmation filename. Only Operations writes
+the separate scoped consumer volume. Admin never mounts it.
+
+1. Use a matching Admin, Operations and full Campus Web release. Upgrade the
+   worker separately, retaining its existing catalog, secrets and data. Verify
+   that the Campus has Registry sign-in and administrator authorization configured.
+2. Set CAMPUS_DEPLOYMENT_ID from the provisioned Campus record. Use the catalog
+   ID of its federation-faculty for FEDERATION_DEPLOYMENT_ID. If the faculty is
+   absent, the pinned production projection computes
+   `7c6a10cb6fa9ec40c988f0b561648d014b4da5aaf8dc75825c6f2a1feed8aa42`.
+   Use Institutions → Federation to register it under Campus once, then verify
+   the catalog record and ancestry before provisioning the office. This step
+   requests no infrastructure credentials. Do not duplicate an existing owner.
+3. Pre-create the private volume named with ACTIVATION_PREFIX and the suffix
+   -external-relations. Verify matching worker and Web file permissions. The
+   Operations mount selects the production deployment identity for
+   https://github.com/aetheric-forge/external-relations and external-relations.
+   Keep other deployments with these resource IDs on separate MongoDB servers.
+   The provider names the database user external-relations-discovery. Grant
+   readWrite only on external_relations. No root credential goes to Web.
+4. After the overrides and approved images are in place, provision External
+   Relations from Admin. Refresh until the current revision succeeds. Enable
+   it and confirm Running. The supervisor must restart Campus when the desired
+   file changes. Check the directory and sidebar in administrator mode, then
+   verify neither link appears in View as user. Disable to remove routes and
+   links while retaining records. World Forge state is independent.
+
+Changing production repository, ID or environment changes the catalog identity.
+Recompute the consumer mount with InstitutionDeploymentAttempt.Identity before
+using different bindings. The overrides do not submit requests or enable modules.

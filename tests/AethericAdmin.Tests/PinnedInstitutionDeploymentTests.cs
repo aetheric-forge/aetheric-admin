@@ -13,6 +13,30 @@ public sealed class PinnedInstitutionDeploymentTests
 {
     private static PinnedInstitution Library => PinnedInstitutions.Find("library")!;
 
+    [Theory]
+    [InlineData("external-relations", "Federation", 1)]
+    [InlineData("federation-faculty", "Campus", 0)]
+    public async Task Federation_deployments_require_a_catalog_owner(string id, string owner, int systems)
+    {
+        var module = PinnedInstitutions.Find(id)!;
+        var post = new RecordingPostService();
+        var store = new FakeCredentialStore();
+        store.Set("mongo", new("test.invalid", 27017, "test", "fixture"));
+        var config = new Microsoft.Extensions.Configuration.ConfigurationManager();
+        var deploy = new PinnedInstitutionDeployment(store, post, configuration: config);
+        await Assert.ThrowsAsync<PinnedInstitutionDeployment.MissingOwnerException>(() => deploy.SubmitAsync(module, default));
+        Assert.Empty(post.Published);
+        config[$"Activation:{owner}DeploymentId"] = new string('a', 64);
+        await deploy.SubmitAsync(module, default);
+        var payload = JsonSerializer.Serialize(Assert.Single(post.Published).Message);
+        var request = JsonSerializer.Deserialize<Worker.InstitutionDeploymentRequested>(payload)!;
+        Assert.Equal(new string('a', 64), request.Parent!.DeploymentId);
+        Assert.Equal(systems, request.RootCredentials.Count);
+        Assert.Equal("https://github.com/aetheric-forge/external-relations", request.Repository);
+        Assert.Equal(module.Revision, request.Revision);
+        Assert.Empty(request.Parent.ResourceLocations);
+    }
+
     [Fact]
     public async Task Missing_credential_fails_before_publishing_anything()
     {

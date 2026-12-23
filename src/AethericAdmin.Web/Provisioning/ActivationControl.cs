@@ -12,18 +12,22 @@ public sealed class ActivationControl(IConfiguration configuration, InstitutionD
     private readonly string? desired = configuration["Activation:DesiredDirectory"];
     private readonly string? observed = configuration["Activation:ObservedDirectory"];
     public bool Configured => Directory.Exists(desired) && Directory.Exists(observed);
-    private static string Slot(string directory) => Path.Combine(directory, "world-forge.json");
-    private static T? Read<T>(string directory) where T : class =>
-        File.Exists(Slot(directory)) ? JsonSerializer.Deserialize<T>(File.ReadAllBytes(Slot(directory)))
+    private static string Slot(string directory, string module) => module switch
+    {
+        "world-forge" or "external-relations" => Path.Combine(directory, module + ".json"),
+        _ => throw new ArgumentException("Unsupported activation slot.")
+    };
+    private static T? Read<T>(string directory, string module) where T : class =>
+        File.Exists(Slot(directory, module)) ? JsonSerializer.Deserialize<T>(File.ReadAllBytes(Slot(directory, module)))
             ?? throw new InvalidDataException() : null;
 
-    public ActivationStatus Status()
+    public ActivationStatus Status(string id = "world-forge")
     {
         if (!Configured) return new(null, "Unknown", "Unconfigured");
         try
         {
-            var intent = Read<Intent>(desired!);
-            var report = Read<Observation>(observed!);
+            var intent = Read<Intent>(desired!, id);
+            var report = Read<Observation>(observed!, id);
             var fresh = report != null && (DateTimeOffset.UtcNow - report.Seen).TotalSeconds is >= -5 and < 120;
             var state = fresh && report!.State is "Running" or "Stopped" or "Failed" ? report.State : "Unknown";
             return new(intent, state, intent is null ? "No intent recorded" :
@@ -35,20 +39,20 @@ public sealed class ActivationControl(IConfiguration configuration, InstitutionD
         { return new(null, "Unknown", "State unavailable"); }
     }
 
-    public void Set(bool enabled)
+    public void Set(bool enabled, string id = "world-forge")
     {
         lock (gate)
         {
             if (!Configured) throw new InvalidOperationException();
-            var module = PinnedInstitutions.Find("world-forge")!;
+            var module = PinnedInstitutions.Find(id) ?? throw new InvalidOperationException();
             var latest = history.List().FirstOrDefault(a => a.Institution == module.Id);
             if (enabled && (latest?.Succeeded != true || latest.Revision != module.Revision))
                 throw new InvalidOperationException();
             var request = enabled ? latest!.RequestId : Guid.Empty;
-            var current = Status();
+            var current = Status(id);
             if (current.Desired?.Enabled == enabled && current.Desired.Request == request &&
                 current.Reconciliation is "Pending" or "Confirmed") return;
-            InstitutionDeploymentResultStore.Write(Slot(desired!),
+            InstitutionDeploymentResultStore.Write(Slot(desired!, id),
                 new Intent(Guid.NewGuid(), enabled, request, module.Revision, DateTimeOffset.UtcNow));
         }
     }

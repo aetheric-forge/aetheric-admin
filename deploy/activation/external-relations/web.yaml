@@ -1,0 +1,11 @@
+services:
+  web:
+    environment:
+      Activation__ExternalRelationsDirectory: /activation/external-relations
+      ExternalRelations__ExpectedOwnerDeploymentId: ${FEDERATION_DEPLOYMENT_ID:?set the trusted Federation catalog ID}
+    volumes:
+      - external-relations:/activation/external-relations:ro
+volumes:
+  external-relations:
+    external: true
+    name: ${ACTIVATION_PREFIX:?set an environment-specific prefix}-external-relations

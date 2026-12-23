@@ -14,6 +14,7 @@
 <div class="tiles">
     <a href="/provisioning/institutions">Registered institutions<b>@PinnedInstitutions.All.Count</b>View catalogue →</a>
     <a href="/deployments">Latest requests<b>@requests</b>Review deployments →</a>
+    <a href="/provisioning/institutions/external-relations">External Relations · Federation<b>@relations.Observed</b>@relations.Reconciliation →</a>
     <a href="/provisioning/institutions/world-forge">World Forge · Campus<b>@status.Observed</b>@status.Reconciliation →</a>
 </div>
 <h2>Maintenance</h2>
@@ -29,6 +30,7 @@ else { <DeploymentHistory Attempts="history.Take(5).ToArray()" /> }
 @code {
     private bool busy;
     private Attempt[]? history;
+    private ActivationStatus relations = new(null, "Unknown", "Loading…");
     private ActivationStatus status = new(null, "Unknown", "Loading…");
     private string jobs = "", running = "", latest = "", requests = "";
     protected override Task OnInitializedAsync() => Refresh();
@@ -36,6 +38,7 @@ else { <DeploymentHistory Attempts="history.Take(5).ToArray()" /> }
     {
         busy = true;
         status = Activation.Status();
+        relations = Activation.Status("external-relations");
         try
         {
             history = Store.List();

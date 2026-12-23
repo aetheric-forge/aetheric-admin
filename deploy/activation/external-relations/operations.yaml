@@ -1,0 +1,8 @@
+services:
+  operations:
+    volumes:
+      - external-relations:/data/consumers/37606675a1aef82cdd8a3f27ebec922f4a1628ff7243903d6cf4b7bacacde93b
+volumes:
+  external-relations:
+    external: true
+    name: ${ACTIVATION_PREFIX:?set an environment-specific prefix}-external-relations

@@ -76,6 +76,7 @@ public sealed class InstitutionDeploymentResultStore(string directory)
             var code = issue?.Split(':', 2)[0];
             if (code is "source.rate_limited" or "source.network" or "source.timeout" or "source.not_found"
                 or "source.http" or "source.response" or "source.commit_mismatch" or "review.source_missing"
+                or "parent.catalog_unavailable" or "parent.environment_mismatch" or "parent.owner_mismatch"
                 or "deployment.connection_changed" or "deployment.superseded" or "consumer.delivery_failed"
                 or "consumer.module_delivery_unconfigured" or "consumer.target_identity_mismatch"
                 or "consumer.target_unconfigured" or "consumer.scoped_credentials_missing")

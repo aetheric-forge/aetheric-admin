@@ -8,7 +8,7 @@ namespace AethericAdmin.Web.Provisioning;
 /// InstitutionDeploymentRequested), defined independently here per Post's JSON-structural
 /// format. Replaces the retired campus/deploy 1.0 shape the legacy endpoint still sends. The
 /// worker loads the pinned definition from Git, runs configure/review/approve/execute, and for
-/// Library/Archive/Decisions/World Forge delivers the scoped consumer configuration to its web Secret.
+/// Library/Archive/Decisions/World Forge/External Relations delivers the scoped consumer configuration to its web Secret.
 /// </summary>
 public sealed record InstitutionDeploymentRequested(
     Guid RequestId,
@@ -24,7 +24,8 @@ public sealed record InstitutionDeploymentRequested(
 public sealed record InstitutionParentIdentity(
     string Repository,
     string Revision,
-    IReadOnlyDictionary<string, string> ResourceLocations);
+    IReadOnlyDictionary<string, string> ResourceLocations,
+    string? DeploymentId = null);
 
 public sealed record InstitutionDeploymentCompleted(
     Guid RequestId,

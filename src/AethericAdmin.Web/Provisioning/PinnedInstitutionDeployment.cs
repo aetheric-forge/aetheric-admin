@@ -17,26 +17,28 @@ public sealed record PinnedInstitution(
     string Revision,
     string DefinitionPath,
     string BindingsPath,
-    IReadOnlyList<string> RequiredSystems);
+    IReadOnlyList<string> RequiredSystems,
+    string Version = "1.0.0");
 
 public static class PinnedInstitutions
 {
     // Must match aetheric-web's institution-modules.json pin: the web shell only accepts a
     // consumer artifact whose deployment identity matches the module it loaded.
     private const string RelationsRepo = "https://github.com/aetheric-forge/external-relations";
-    private const string RelationsRevision = "90ed4a13caef40655d9b2dca0892ed2644ab9642";
+    private const string FederationRevision = "90ed4a13caef40655d9b2dca0892ed2644ab9642";
     public static IReadOnlyList<PinnedInstitution> All { get; } =
     [
         new("library", "Library", "https://github.com/aetheric-forge/library",
             "566b816ecfd884b4a502e2de254610d6bd149925",
             "institution/library.yaml", "institution/library.bindings.yaml", ["mongo"]),
-        new("federation-faculty", "Federation", RelationsRepo, RelationsRevision,
+        new("federation-faculty", "Federation", RelationsRepo, FederationRevision,
             "institution/federation.yaml", "institution/federation.bindings.yaml", []),
-        new("external-relations", "External Relations", RelationsRepo, RelationsRevision,
-            "institution/discovery.yaml", "institution/external-relations.bindings.yaml", ["mongo"]),
+        new("external-relations", "External Relations", RelationsRepo,
+            "44f489df8aeb2d3978d9e96817ddd9cc93997350",
+            "institution/discovery.yaml", "institution/external-relations.bindings.yaml", ["mongo"], "0.2.0"),
         new("world-forge", "World Forge", "https://github.com/aetheric-forge/world-forge",
             "e3cabc6219c4cb9acc5a0c05cb0ff79e54d375af",
-            "institution/world-forge.yaml", "institution/world-forge.bindings.yaml", ["mongo"]),
+            "institution/world-forge.yaml", "institution/world-forge.bindings.yaml", ["mongo"], "0.1.0"),
     ];
 
     public static PinnedInstitution? Find(string id) => All.FirstOrDefault(x => x.Id == id);

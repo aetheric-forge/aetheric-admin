@@ -46,7 +46,7 @@ else if (PinnedInstitutions.Find(Id) is { } institution)
     <p>@Purpose(institution)</p>
     <div class="tiles">
         <section class="panel">
-            <h2>Registered · @(managed ? "0.1.0" : "1.0.0")</h2>
+            <h2>Registered · @institution.Version</h2>
             <dl><dt>Host</dt><dd>Campus Web</dd>
                 <dt>Reviewed source</dt><dd><a href="@(institution.Repository + "/tree/" + institution.Revision)">@institution.Repository</a><br/><code>@institution.Revision</code></dd>
                 <dt>Owned infrastructure</dt><dd>@(institution.Id == "federation-faculty" ? "None · Campus faculty" : "MongoDB · knowledge")</dd>
@@ -63,6 +63,10 @@ else if (PinnedInstitutions.Find(Id) is { } institution)
                 <dl><dt>Desired</dt><dd>@(status.Desired == null ? "Unknown" : status.Desired.Enabled ? "Enabled" : "Disabled")</dd>
                     <dt>Observed host state</dt><dd>@status.Observed</dd>
                     <dt>Reconciliation</dt><dd>@status.Reconciliation</dd></dl>
+                @if (status.Desired is { Enabled: true } active && active.Revision != institution.Revision)
+                {
+                    <p role="alert">The enabled request uses an earlier revision. @((last == success && success != null) ? "Enable the reviewed request." : "Provision the reviewed revision before enabling it.")</p>
+                }
                 @if (Activation.Configured)
                 {
                     <p>Changes restart Campus. Disabling retains all data. After reprovisioning, enable the new request to approve its credentials.</p>
@@ -107,7 +111,7 @@ else { <h1>Institution not registered</h1> }
 
     private static string Purpose(PinnedInstitution module) => module.Id switch
     {
-        "external-relations" => "Federation · Discover external Subjects and preserve sourced research.",
+        "external-relations" => "Federation · Discover external Subjects, review evidence and plan outreach.",
         "federation-faculty" => "Register the Envoy’s faculty under Campus only if it has no catalog entry.",
         "world-forge" => "Create and steward persistent fictional worlds.",
         _ => "Preserve canonical articles and durable knowledge."

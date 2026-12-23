@@ -137,6 +137,9 @@ public static class ForgeCampusExtensions
         services.AddPostSubscription(
             InstitutionDeploymentPost.ResultReference(),
             new InstitutionDeploymentResultConsumer(institutionResultStore));
+        var catalog = new InstitutionCatalogLookup();
+        services.AddSingleton(catalog);
+        services.AddPostSubscription(InstitutionCatalogLookup.ResultReference(), catalog);
         services.AddSingleton<PinnedInstitutionDeployment>();
 
         return services;

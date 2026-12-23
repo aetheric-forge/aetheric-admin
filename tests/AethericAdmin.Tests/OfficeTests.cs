@@ -49,9 +49,9 @@ public sealed class OfficeTests : IDisposable
         Assert.Equal("Confirmed", control.Status().Reconciliation);
         const string other = "external-relations";
         var office = PinnedInstitutions.Find(other)!;
-        Assert.Equal("0.2.0", office.Version);
+        Assert.Equal("0.3.0", office.Version);
         var previous = Guid.NewGuid();
-        store.Begin(office with { Revision = "90ed4a13caef40655d9b2dca0892ed2644ab9642" }, previous, DateTimeOffset.UtcNow.AddMinutes(-1));
+        store.Begin(office with { Revision = "44f489df8aeb2d3978d9e96817ddd9cc93997350" }, previous, DateTimeOffset.UtcNow.AddMinutes(-1));
         store.Record(new(previous, true, [], DateTimeOffset.UtcNow.AddMinutes(-1)));
         Assert.Throws<InvalidOperationException>(() => control.Set(true, other));
         var request = Guid.NewGuid();
@@ -59,7 +59,7 @@ public sealed class OfficeTests : IDisposable
         store.Record(new(request, true, [], DateTimeOffset.UtcNow));
         control.Set(true, other);
         Assert.Equal(request, control.Status(other).Desired!.Request);
-        Assert.Equal("44f489df8aeb2d3978d9e96817ddd9cc93997350", control.Status(other).Desired!.Revision);
+        Assert.Equal("8f3a3d997b0d98a3fdec316876cf01ba3b60d7c3", control.Status(other).Desired!.Revision);
         Assert.Equal("Confirmed", control.Status().Reconciliation);
         control.Set(false, other);
         Assert.False(control.Status(other).Desired!.Enabled);

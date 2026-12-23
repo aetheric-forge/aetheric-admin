@@ -51,6 +51,13 @@ public static class BootstrapDefinitionBuilder
         return slug.Length > 30 ? slug[..30].TrimEnd('-') : slug;
     }
 
+    public static (InstitutionConfig University, InstitutionConfig Campus) Recovery(string realm, string campusName)
+    {
+        if (!Regex.IsMatch(realm, @"\A[a-zA-Z0-9_.-]{1,36}\z") || realm is "." or "..")
+            throw new ArgumentException("Invalid realm.");
+        return (University(realm), Campus(Slug(campusName)));
+    }
+
     private static InstitutionConfig University(string realm) => new(
         DefinitionYaml: """
         {

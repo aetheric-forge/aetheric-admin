@@ -127,6 +127,9 @@ public static class ForgeCampusExtensions
         services.AddPostSubscription(
             ProvisioningBootstrapPost.ResultReference(),
             new BootstrapResultConsumer(bootstrapResultStore));
+        var recovery = new CatalogAdoptionResultStore();
+        services.AddSingleton(recovery);
+        services.AddPostSubscription(CatalogAdoptionPost.ResultReference(), new CatalogAdoptionResultConsumer(recovery));
         services.AddSingleton<UniversityBootstrapSubmission>();
 
         var institutionResultStore = new InstitutionDeploymentResultStore(Path.Combine(stateDirectory, "deployments"));

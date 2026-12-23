@@ -34,6 +34,17 @@ public sealed class UniversityBootstrapSubmission(IRootCredentialStore credentia
         return draft.EnvelopeId;
     }
 
+    public async Task<Guid> RecoverAsync(string realm, string campusName, Guid? approvedPreviewId, CancellationToken ct)
+    {
+        var (university, campus) = BootstrapDefinitionBuilder.Recovery(realm, campusName);
+        var id = Guid.NewGuid();
+        var request = new CatalogAdoptionRequested(id, university, campus, await ResolveCredentialsAsync(ct), approvedPreviewId);
+        var metadata = new AethericForge.Runtime.Models.Post.PostMetadata(messageId: id.ToString("D"),
+            correlationId: (approvedPreviewId ?? id).ToString("D"), producedAtUtc: DateTimeOffset.UtcNow);
+        await postService.PublishAsync(CatalogAdoptionPost.RequestReference(), request, metadata, ct);
+        return id;
+    }
+
     private async Task<Dictionary<string, BootstrapRootCredentialPayload>> ResolveCredentialsAsync(CancellationToken ct)
     {
         var credentials = new Dictionary<string, BootstrapRootCredentialPayload>(StringComparer.Ordinal);

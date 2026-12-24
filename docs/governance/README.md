@@ -62,9 +62,10 @@ records. No automatic synchronization, sending or contractual authority is inclu
    It adds missing realm roles, composite edges and client mappers. It never
    assigns users or removes grants. Inspect unexpected existing grants separately.
    Verify effective role scope mappings permit the intended roles. Check
-   campus_permission in the admin ID token and the agent access token and
-   campus-governance in the latter's audience without logging tokens.
-   Existing campus:identity:read scope and MCP validation remain unchanged.
+   `realm_access.roles` in the admin ID token and the agent access token and
+   `campus-governance` in the latter’s audience without logging tokens.
+   Before rollout, configure the admin client to include realm roles in its
+   ID token and sign in again to refresh the authentication cookie.
 3. Use the Runtime CAMPUS-PARTICIPATION guide on Vulcan. Resolve identities
    using verified issuer and subject. Verify the Governance institution ID.
    Admit Brian there first if approved. Admit Athena with an approved sponsor

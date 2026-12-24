@@ -77,7 +77,7 @@ public static class Endpoints
             if (subjects.Length != 1) return Results.StatusCode(403);
             var principalRecord = register.Resolve(new(subjects[0].Issuer, subjects[0].Value));
             if (principalRecord == null) return Results.StatusCode(403);
-            var actor = new Actor(principalRecord.Id, http.User.FindAll("campus_permission").Select(c => c.Value).ToArray(),
+            var actor = new Actor(principalRecord.Id, RealmRoles.Read(subjects[0].Subject!),
                 register, options["Governance"] ?? "governance", options["Federation"] ?? "external-relations");
             var state = File.Exists(path)
                 ? JsonSerializer.Deserialize<Workflow>(await File.ReadAllBytesAsync(path, ct), Format)

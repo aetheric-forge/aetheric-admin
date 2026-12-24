@@ -33,8 +33,11 @@ public static class Endpoints
 
     public static void MapWorkflow(this WebApplication app)
     {
-        app.MapMethods("/governance", ["GET","POST"], Handle).RequireAuthorization();
+        app.MapMethods("/governance", ["GET","POST"], Handle)
+            .WithMetadata(new Microsoft.AspNetCore.Mvc.SkipStatusCodePagesAttribute())
+            .RequireAuthorization();
         app.MapMethods("/api/governance", ["GET","POST"], Handle)
+            .WithMetadata(new Microsoft.AspNetCore.Mvc.SkipStatusCodePagesAttribute())
             .RequireAuthorization(policy => policy.AddAuthenticationSchemes("CouncilBearer").RequireAuthenticatedUser());
     }
 

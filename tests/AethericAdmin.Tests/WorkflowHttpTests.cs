@@ -63,6 +63,8 @@ public sealed class WorkflowHttpTests
                 ctx.User = new(identity);
                 await next();
             });
+            app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
+            app.MapGet("/not-found", () => "Browser error page");
             app.UseAuthorization();
             app.UseAntiforgery();
             app.MapWorkflow();
@@ -80,6 +82,10 @@ public sealed class WorkflowHttpTests
                 client.DefaultRequestHeaders.Authorization = new("Bearer", token);
             }
             const string endpoint = "/api/governance";
+            using var challenge = await client.GetAsync(endpoint);
+            Assert.Equal(HttpStatusCode.Unauthorized, challenge.StatusCode);
+            Assert.Equal("Bearer", Assert.Single(challenge.Headers.WwwAuthenticate).Scheme);
+            Assert.Empty(await challenge.Content.ReadAsStringAsync());
             Sign("campus-mcp","synced");
             Assert.Equal(HttpStatusCode.Unauthorized,(await client.GetAsync(endpoint)).StatusCode);
             Sign("campus-governance","unknown");

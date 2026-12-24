@@ -58,8 +58,9 @@ public sealed class WorkflowHttpTests
             {
                 var identity = new ClaimsIdentity("fixture");
                 identity.AddClaim(new("sub","subject",ClaimValueTypes.String,"issuer"));
-                identity.AddClaim(new("campus_permission","campus:governance:council:read"));
-                if (canCreate) identity.AddClaim(new("campus_permission","campus:governance:council:create"));
+                var roles = new List<string> { "campus:governance:council:read" };
+                if (canCreate) roles.Add("campus:governance:council:create");
+                identity.AddClaim(new("realm_access", JsonSerializer.Serialize(new { roles }), "JSON", "issuer"));
                 ctx.User = new(identity);
                 await next();
             });
@@ -70,13 +71,15 @@ public sealed class WorkflowHttpTests
             app.MapWorkflow();
             await app.StartAsync();
             using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
-            void Sign(string audience, string subject)
+            void Sign(string audience, string subject, bool legacy = false)
             {
                 var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
                 {
                     Issuer = issuer, Audience = audience, Expires = DateTime.UtcNow.AddMinutes(2),
                     Claims = new Dictionary<string,object> { ["sub"] = subject,
-                        ["campus_permission"] = new[] { "campus:federation:interaction:read" } },
+                        ["campus_permission"] = new[] { "campus:federation:interaction:read" },
+                        ["realm_access"] = new Dictionary<string, object> { ["roles"] = legacy ? Array.Empty<string>() :
+                            new[] { "campus:federation:interaction:read" } } },
                     SigningCredentials = new(new RsaSecurityKey(key),SecurityAlgorithms.RsaSha256)
                 });
                 client.DefaultRequestHeaders.Authorization = new("Bearer", token);
@@ -89,6 +92,8 @@ public sealed class WorkflowHttpTests
             Sign("campus-mcp","synced");
             Assert.Equal(HttpStatusCode.Unauthorized,(await client.GetAsync(endpoint)).StatusCode);
             Sign("campus-governance","unknown");
+            Assert.Equal(HttpStatusCode.Forbidden,(await client.GetAsync(endpoint)).StatusCode);
+            Sign("campus-governance","synced", legacy: true);
             Assert.Equal(HttpStatusCode.Forbidden,(await client.GetAsync(endpoint)).StatusCode);
             Sign("campus-governance","synced");
             Assert.Equal(HttpStatusCode.OK,(await client.GetAsync(endpoint)).StatusCode);

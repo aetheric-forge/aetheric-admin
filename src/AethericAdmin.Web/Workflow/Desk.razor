@@ -1,0 +1,122 @@
+@using AdrCampus.Core.Domain
+@using Microsoft.AspNetCore.Components
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Governance and Federation · Aetheric Admin</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:64rem;background:#f5f6f4;color:#173039;font:16px/1.55 system-ui;overflow-wrap:anywhere}
+article,form{border:1px solid #ccd6d3;padding:1rem;border-radius:10px;background:white;margin:1rem 0}
+summary,button{cursor:pointer;font-weight:600}a,summary{color:#00685e}
+input,textarea{display:block;font:inherit;width:100%;box-sizing:border-box;margin:.4rem 0 1rem;padding:.5rem}
+textarea{min-height:6em}button{background:#00685e;color:white;border:0;border-radius:6px;padding:.7rem 1.3rem}
+small{color:#51646a}p{white-space:pre-wrap}h2{margin-top:2rem}
+</style>
+</head>
+<body>
+<a href="/">Aetheric Admin</a>
+<h1>Governance and Federation</h1>
+@Controls(Guid.Empty)
+@if (Model.Councils.Length > 0)
+{
+<h2>Councils</h2>
+@foreach (var c in Model.Councils)
+{
+<article>
+<h3>@c.Name · @(c.Active ? "Active" : "Inactive")</h3>
+<small>@c.Id</small>
+<p>@c.Description</p><strong>Mandate</strong><p>@c.Mandate</p><p>@c.Policy</p>
+@foreach (var m in c.Members)
+{
+<p>@m.Principal · @(m.Until == null ? "Serving" : "Revoked")</p>
+<small>Appointment @m.Id by @m.By from @m.From · End @m.Until @m.RevokedBy</small>
+}
+@Controls(c.Id, c)
+</article>
+}
+}
+@foreach (var group in Model.Interactions.GroupBy(i => i.Stage is Stage.Proposed or Stage.Deadlocked ? "Proposal queue" : "Review and execution history"))
+{
+<h2>@group.Key</h2>
+@foreach (var i in group)
+{
+<article><h3>@i.Current.Content.Title.Value · @i.Stage</h3>
+<small>Interaction @i.Id · Council @i.Council · ADR @i.Round</small>
+@foreach (var v in i.Revisions.AsEnumerable().Reverse())
+{
+<details open="@(v == i.Current)"><summary>Revision @v.Number · @v.By · @v.At</summary>
+@Narrative(v.Content)</details>
+}
+@foreach (var r in Model.Reviews.Where(r => r.Source == i.Id))
+{
+<p><a href="#adr-@r.Adr.Id">ADR @r.Adr.Id · @r.Adr.Status</a></p>
+}
+@foreach (var note in i.Feedback) { <p>@note</p> }
+@foreach (var entry in i.Activities)
+{
+<p>@entry.Stage · @entry.Principal · @entry.At · Revision @entry.Revision · ADR @entry.Adr<br/>@entry.Note</p>
+}
+@Controls(i.Id, item:i)
+</article>
+}
+}
+@if (Model.Reviews.Length > 0)
+{
+<h2>Decision records</h2>
+@foreach (var r in Model.Reviews.Reverse())
+{
+<article id="adr-@r.Adr.Id">
+<h3>@r.Adr.Content.Title.Value · @(r.Withdrawal != null ? "Withdrawn" : r.Adr.Status.ToString())</h3>
+<small>ADR @r.Adr.Id · Source @r.Source · Revision @r.Adr.SourceDraftVersion</small>
+<p>Author @r.Adr.AuthorId · Submitted by @r.Adr.ProposerId on @r.Adr.ProposedAtUtc</p>
+@Narrative(r.Adr.Content)
+<p>Council @r.Council · @r.Mandate</p><p>@r.Policy</p>
+@foreach (var m in r.Appointments)
+{
+<p>@m.Key · @(r.HasVoted(m.Key) ? "Voted" : "No ballot") · Appointment @m.Value</p>
+}
+@foreach (var d in r.Discussion)
+{
+<p><b>@(d.Vote?.ToString() ?? "Comment")</b> · @d.Principal · @d.At<br/>@d.Reason</p>
+}
+@if (r.Adr.FinalDecision is {} result) { <p>@result.Note · @result.DecidedAtUtc</p> }
+@if (r.Withdrawal is {} w) { <p>@w.Reason · @w.By · @w.At</p> }
+@Controls(r.Adr.Id.Value)
+</article>
+}
+}
+</body></html>
+@code {
+    [Parameter] public Workspace Model { get; set; } = null!;
+    [Parameter] public string Token { get; set; } = "";
+    RenderFragment Narrative(ProposalContent p) => @<div>
+        <p>@p.Title.Value</p><p>@p.Context</p><p>@p.Decision</p><p>@p.Consequences</p>
+    </div>;
+    RenderFragment Controls(Guid id, Council? council = null, Interaction? item = null) => @<div>
+    @foreach (var op in Model.Controls.SingleOrDefault(c => c.Id == id)?.Actions ?? [])
+    {
+        var label = op switch { "recordDiscovery" => "Record discovery", "recordOutreach" => "Record outreach", _ => char.ToUpperInvariant(op[0]) + op[1..] };
+        var body = op is "create" or "update";
+        var proposal = op is "propose" or "revise";
+        var content = item?.Current.Content;
+        <details><summary>@label</summary>
+        <form method="post" action="/governance">
+        <input type="hidden" name="__RequestVerificationToken" value="@Token"/>
+        <input type="hidden" name="Version" value="@Model.Version"/>
+        <input type="hidden" name="Action" value="@op"/>
+        <input type="hidden" name="Id" value="@id"/>
+        @if (body || proposal)
+        {
+            <label>@(body ? "Council name" : "Title")<input required name="Title" value="@(council?.Name ?? content?.Title.Value)"/></label>
+            <label>@(body ? "Description" : "Office, subject, objective and cadence")<textarea required name="Context">@(council?.Description ?? content?.Context)</textarea></label>
+            <label>@(body ? "Mandate" : "Authorization sought")<textarea required name="Decision">@(council?.Mandate ?? content?.Decision)</textarea></label>
+            @if (proposal) { <label>Limitations<textarea required name="Consequences">@content?.Consequences</textarea></label> }
+        }
+        @if (op is "appoint" or "revoke") { <label>Registered principal UUID<input required name="Principal"/></label> }
+        <label>Reason or notes<textarea name="Reason" required="@(op is "comment" or "withdraw" or "recordDiscovery" or "recordOutreach")"></textarea></label>
+        <button type="submit">Confirm @label.ToLowerInvariant()</button>
+        </form></details>
+    }
+    </div>;
+}

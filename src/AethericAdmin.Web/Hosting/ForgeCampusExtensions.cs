@@ -99,6 +99,11 @@ public static class ForgeCampusExtensions
                 campusTemplate, serviceProvider, "PostOffice",
                 static (template, sp, parent) => new PostOfficeContext(template, sp, parent));
 
+            campus.RegisterFaculty<IGovernanceFaculty>(campusTemplate, serviceProvider, "Governance", "Governance Dean",
+                static (context, dean) => new GovernanceFaculty(context, dean));
+            campus.RegisterFaculty<IFederationFaculty>(campusTemplate, serviceProvider, "Federation", "Federation Dean",
+                static (context, dean) => new FederationFaculty(context, dean));
+
             var operations = campus.RegisterFaculty<IOperationsFaculty>(
                 campusTemplate, serviceProvider, "Operations", "Quartermaster",
                 static (context, dean) => new OperationsFaculty(context, dean));

@@ -11,6 +11,7 @@
         ("Operations", "Maintenance runs", "/maintenance"),
         ("Operations", "Jobs", "/maintenance/jobs"),
         ("Operations", "Credentials", "/maintenance/credentials"),
+        ("Community", "Governance and Federation", "/governance"),
         ("Community", "Campaigns", "/marketing/campaigns"),
         ("Settings", "Terminology", "/settings/terminology")
     };
@@ -25,7 +26,7 @@
             <strong>@group.Key</strong>
             @foreach (var item in group)
             {
-                <a href="@item.Url" aria-current="@(current == item ? "page" : null)">@item.Label</a>
+                <a data-enhance-nav="@(item.Url == "/governance" ? "false" : null)" href="@item.Url" aria-current="@(current == item ? "page" : null)">@item.Label</a>
             }
         }
     </nav>

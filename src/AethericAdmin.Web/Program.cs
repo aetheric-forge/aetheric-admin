@@ -1,3 +1,4 @@
+using AethericAdmin.Web.Workflow;
 using AethericAdmin.Web.Marketing;
 using Aetheric.Provisioning.Engine;
 using Aetheric.Provisioning.Application;
@@ -152,6 +153,7 @@ if (requireAuth)
             options.GetClaimsFromUserInfoEndpoint = true;
         });
 
+    builder.Services.AddWorkflowBearer(builder.Configuration);
     builder.Services.AddAuthorization(options =>
         options.FallbackPolicy = new AuthorizationPolicyBuilder()
             .RequireAuthenticatedUser()
@@ -218,6 +220,7 @@ if (requireAuth)
 
 app.UseAntiforgery();
 
+if (requireAuth) app.MapWorkflow();
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();

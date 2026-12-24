@@ -11,7 +11,13 @@ public record Command([property: System.Text.Json.Serialization.JsonRequired] lo
     }
 }
 
-public record ChangeLog(Guid By, DateTimeOffset At, string Action, Guid Target, string Reason);
+public record ChangeLog(Guid By, DateTimeOffset At, string Action, Guid Target, string Reason)
+{
+    public Provenance? Origin { get; init; }
+}
+
+public record Provenance(string Issuer, string Subject, string? Client, Guid Participant,
+    string Institution, string Capability, Guid Correlation, Guid? Appointment, Guid? RegisteredOperator);
 public record Options(Guid Id, string[] Actions);
 public record Workspace(long Version, Council[] Councils, CouncilReview[] Reviews,
     Interaction[] Interactions, Options[] Controls, Guid ResponsibleCouncil);

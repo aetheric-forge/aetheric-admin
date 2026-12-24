@@ -103,5 +103,35 @@ Principal for an appointment, and Reason for a comment or activity. The example
 drafts omit Version deliberately. Add the latest value before submission.
 Use the interaction UUID for submit and the ADR UUID for comment or ballot.
 Refetch after a 409. Never automatically retry a vote. A 403 requires reviewing
-claims, participation, appointment and state. The MCP identity bridge does not
-forward these operations.
+claims, participation, appointment and state. Campus MCP can access the same workflow over the gRPC service below.
+
+## Interactive capability service
+
+The bearer-only service `campus.workflow.v1.InstitutionalWorkflow` is mapped
+alongside the existing authenticated workflow endpoints. Route only its
+Discover, Query and Execute methods through a trusted HTTP/2 TLS ingress.
+Preserve Authorization and gRPC trailers. Keep the existing Keycloak issuer,
+Campus journal, workflow volume, faculty keys and responsible council.
+Do not route to a fresh empty volume. No separate gRPC writer is needed.
+
+The web desk, HTTP API and gRPC adapter use the same locked transaction,
+ParticipationRegister, Actor, Workflow.View and Workflow.Execute. The scoped
+adapter limits the actor's permission set to one configured faculty before
+constructing the view. Names, labels and input descriptions explain the
+authorized controls. Execution checks the requested capability and target,
+then the domain rechecks the version and workflow rules under the same lock.
+The web shell can consume this service without implementing those checks.
+
+Governance exposes councils, reviews and actions. Federation exposes interaction
+drafts and stages, reviewing council and round links, the caller's participation
+and accountability links, and actions. The shared Version is an optimistic
+concurrency token for the whole pilot. It can advance after changes elsewhere.
+No separate office directory, proxy mandate or recognition authority is implied.
+
+Successful RPC commands add Origin to the existing history entry in the same
+atomic write. By remains the Campus principal. Origin includes the authenticated
+issuer, subject, client, participant, institution, capability, correlation,
+applicable frozen appointment and registered operator link. The link does not
+identify an acting operator. Older entries load with no Origin. Preserve history
+when rolling back, since an older writer can discard unknown fields. Failed
+attempts do not advance the workflow version. Keep operational logs private.

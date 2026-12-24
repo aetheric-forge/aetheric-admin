@@ -1,0 +1,22 @@
+syntax = "proto3";
+package campus.workflow.v1;
+option csharp_namespace = "Institutional.Transport.V1";
+
+service InstitutionalWorkflow {
+  rpc Discover (Request) returns (Reply);
+  rpc Query (Request) returns (Reply);
+  rpc Execute (Request) returns (Reply);
+}
+
+message Request {
+  string institution = 1;
+  string capability = 2;
+  string correlation = 3;
+  // Existing versioned workflow Command JSON, including target Id and Action.
+  string command_json = 4;
+}
+
+message Reply {
+  string correlation = 1;
+  string result_json = 2;
+}

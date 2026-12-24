@@ -1,4 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="../../decisions/src/AdrCampus.Core/AdrCampus.Core.csproj" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
+    <Compile Include="../../runtime/src/Provisioning/Aetheric.Provisioning.Persistence/FileStorage.cs" Link="Workflow/FileStorage.cs" />
+  </ItemGroup>
 
   <ItemGroup><ProjectReference Include="../AethericAdmin.BootstrapShell/AethericAdmin.BootstrapShell.csproj" /></ItemGroup>
   <ItemGroup>

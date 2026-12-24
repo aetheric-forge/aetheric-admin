@@ -1,0 +1,18 @@
+services:
+  admin:
+    environment:
+      Workflow__Directory: /data/governance
+      Workflow__Journal: /data/participation/participation.json
+      Workflow__Council: ${FEDERATION_COUNCIL:-}
+      Workflow__Governance: ${GOVERNANCE_INSTITUTION:-governance}
+      Workflow__Federation: ${FEDERATION_INSTITUTION:-external-relations}
+    volumes:
+      - governance-state:/data/governance
+      - type: bind
+        source: ${CAMPUS_DIR:?Set the existing Campus journal directory}
+        target: /data/participation
+        read_only: true
+        bind:
+          create_host_path: false
+volumes:
+  governance-state:

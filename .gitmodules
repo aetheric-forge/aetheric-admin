@@ -13,3 +13,6 @@
 [submodule "marketing"]
 	path = marketing
 	url = https://github.com/aetheric-forge/marketing-campus.git
+[submodule "decisions"]
+	path = decisions
+	url = https://github.com/aetheric-forge/adr-campus.git

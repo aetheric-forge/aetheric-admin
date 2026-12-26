@@ -1,0 +1,116 @@
+@using Microsoft.AspNetCore.Components
+@using WorldForge.GrantManagement
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>World Forge grants · Aetheric Admin</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+body{margin:0;background:#f4f7f6;color:#173039;font:16px/1.5 system-ui}
+main{max-width:62rem;margin:auto;padding:2rem 1rem}a,summary{color:#00685e}
+h1{margin:.5rem 0}h2{margin:1.8rem 0 .7rem}h3,p{margin:.3rem 0}
+section,article{padding:1.25rem;background:white;border:1px solid #cbd8d5;border-radius:10px;margin:.8rem 0;overflow-wrap:anywhere}
+label{font-weight:600;display:block;margin-bottom:.8rem}
+input,select{display:block;font:inherit;padding:.55rem;width:100%;box-sizing:border-box;margin-top:.25rem;color:inherit;border:1px solid #819799;border-radius:5px;background:white}
+button,summary{cursor:pointer;font-weight:600}button{padding:.7rem 1.1rem;color:white;background:#00685e;border:0;border-radius:6px}
+article button{background:#922f28}summary{margin:.65rem 0}
+small{color:#536873}strong{color:#00685e}
+[role=status]{background:#d9f2e9;padding:.8rem}[role=alert]{color:#922f28}
+</style>
+</head>
+<body>
+<main>
+<a href="/">← Aetheric Admin</a>
+<h1>World Forge grants</h1>
+<p>These assignments are for comparison. Existing access rules still decide what people and agents can do.</p>
+@if (Message != null) { <p role="status">@Message</p> }
+<h2>New grant</h2>
+<section>
+@if (!Model.JournalAvailable)
+{
+    <p role="alert">The Campus journal is unavailable. You can still revoke existing grants.</p>
+}
+else if (Model.Participants.Count == 0)
+{
+    <p>No active World Forge participants are eligible.</p>
+}
+else
+{
+    <form method="post" action="@GrantEndpoints.Route">
+        @Fields("grant", Guid.NewGuid().ToString("N"))
+        <label>Participant
+            <select name="participant" required>
+                <option value="">Choose a participant</option>
+                @foreach (var p in Model.Participants) { <option value="@p.Key">@p.Value · @p.Key</option> }
+            </select>
+        </label>
+        <label>Role
+            <select name="role" required>
+                <option value="">Choose a role</option>
+                <option value="Reader">Reader · Read worlds</option>
+                <option value="Creator">Creator · Found worlds (all worlds only)</option>
+                <option value="Contributor">Contributor · Edit Genesis</option>
+            </select>
+        </label>
+        <label>Scope
+            <select name="scope" required>
+                <option value="">Choose a scope</option>
+                @foreach (var w in Model.Worlds) { <option value="@w.Key">@w.Value · @w.Key</option> }
+                <option value="*">All worlds, including future worlds</option>
+            </select>
+        </label>
+        <p>Each role is independent. Grant Reader separately when needed.</p>
+        @Reason()
+        <button type="submit">Record grant</button>
+    </form>
+}
+</section>
+<h2>Assignments and history</h2>
+@if (Model.History.Length == 0) { <p>No grants recorded.</p> }
+@foreach (var g in Model.History)
+{
+    <article>
+        <strong>@(g.End != null ? "Revoked" : g.Effective > DateTime.UtcNow ? "Scheduled" : "Granted")</strong>
+        <h3>@g.Role · @(g.Scope == "*" ? "All current and future worlds" : Model.Worlds.GetValueOrDefault(g.Scope, g.Scope))</h3>
+        <p>@Model.Participants.GetValueOrDefault(g.Participant, "Participant") · @g.Participant</p>
+        <p>@g.Reason</p>
+        <details>
+            <summary>Decision history</summary>
+            <p>Grant @g.Id · Scope @g.Scope</p>
+            <p>Effective @g.Effective.ToString("u") · @g.Source · @g.Issuer</p>
+            @if (g.End != null) { <p>Revoked @g.End.Value.ToString("u") · @g.Revoker · @g.RevocationReason</p> }
+        </details>
+        @if (g.End == null)
+        {
+            <details>
+                <summary>Revoke this assignment</summary>
+                <form method="post" action="@GrantEndpoints.Route">
+                    @Fields("revoke", g.Id)
+                    @Reason()
+                    <button type="submit">Confirm revocation</button>
+                </form>
+            </details>
+        }
+    </article>
+}
+</main>
+</body>
+</html>
+@code {
+    [Parameter] public DeskView Model { get; set; } = default!;
+    [Parameter] public string Token { get; set; } = "";
+    [Parameter] public string Notice { get; set; } = "";
+    string? Message => Notice switch
+    {
+        "granted" => "Grant recorded.",
+        "revoked" => "Assignment revoked. Other grants may still apply.",
+        "unchanged" => "No change. Review the current assignments below.",
+        _ => null
+    };
+    RenderFragment Fields(string operation, string id) => @<text>
+        <input type="hidden" name="__RequestVerificationToken" value="@Token" />
+        <input type="hidden" name="action" value="@operation" />
+        <input type="hidden" name="id" value="@id" />
+    </text>;
+    RenderFragment Reason() => @<label>Reason<input name="reason" required maxlength="500" /></label>;
+}

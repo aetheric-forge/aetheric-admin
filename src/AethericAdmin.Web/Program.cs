@@ -1,3 +1,4 @@
+using AethericAdmin.Web.Grants;
 using AethericAdmin.Web.Workflow;
 using AethericAdmin.Web.Marketing;
 using Aetheric.Provisioning.Engine;
@@ -136,6 +137,11 @@ if (requireAuth)
             options.NonceCookie.SameSite = SameSiteMode.Lax;
             options.CorrelationCookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
             options.NonceCookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+            options.Events.OnTokenValidated = context =>
+            {
+                GrantEndpoints.StampSession(context.Principal, context.Properties!, context.SecurityToken.ValidTo);
+                return Task.CompletedTask;
+            };
             options.Events.OnRedirectToIdentityProvider = context =>
             {
                 if (!context.Request.IsHttps
@@ -153,6 +159,7 @@ if (requireAuth)
             options.GetClaimsFromUserInfoEndpoint = true;
         });
 
+    builder.Services.AddGrantDesk(builder.Configuration);
     builder.Services.AddWorkflowBearer(builder.Configuration);
     builder.Services.AddAuthorization(options =>
         options.FallbackPolicy = new AuthorizationPolicyBuilder()
@@ -220,7 +227,11 @@ if (requireAuth)
 
 app.UseAntiforgery();
 
-if (requireAuth) app.MapWorkflow();
+if (requireAuth)
+{
+    app.MapWorkflow();
+    app.MapGrantDesk();
+}
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();

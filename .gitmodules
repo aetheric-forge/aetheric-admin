@@ -16,3 +16,6 @@
 [submodule "decisions"]
 	path = decisions
 	url = https://github.com/aetheric-forge/adr-campus.git
+[submodule "world-forge"]
+	path = world-forge
+	url = https://github.com/aetheric-forge/world-forge.git

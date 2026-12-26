@@ -1,4 +1,8 @@
 @inherits LayoutComponentBase
+@inject IServiceProvider Services
+@code {
+    [CascadingParameter] public Microsoft.AspNetCore.Http.HttpContext? Context { get; set; }
+}
 @inject NavigationManager Navigation
 @{
     var path = "/" + Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/');
@@ -15,6 +19,9 @@
         ("Community", "Campaigns", "/marketing/campaigns"),
         ("Settings", "Terminology", "/settings/terminology")
     };
+    if (Services.GetService<Microsoft.Extensions.Configuration.IConfiguration>()?["WorldForgeGrants:ConnectionFile"] is { Length: > 0 } &&
+        Context?.User.HasClaim("groups", "/forge-admins") == true)
+        links = [.. links, ("Community", "World Forge grants", "/grants/world-forge")];
     var current = links.LastOrDefault(l => path == l.Url || path.StartsWith(l.Url + "/"));
 }
 <a class="skip" href="#workspace">Skip to content</a>
@@ -26,7 +33,7 @@
             <strong>@group.Key</strong>
             @foreach (var item in group)
             {
-                <a data-enhance-nav="@(item.Url == "/governance" ? "false" : null)" href="@item.Url" aria-current="@(current == item ? "page" : null)">@item.Label</a>
+                <a data-enhance-nav="@(item.Url is "/governance" or "/grants/world-forge" ? "false" : null)" href="@item.Url" aria-current="@(current == item ? "page" : null)">@item.Label</a>
             }
         }
     </nav>

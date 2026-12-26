@@ -1,0 +1,12 @@
+# Layer over compose.governance.yaml to reuse the read-only Campus journal.
+services:
+  admin:
+    environment:
+      WorldForgeGrants__ConnectionFile: /run/secrets/world-forge-grants.json
+    volumes:
+      - type: bind
+        source: ${WORLD_FORGE_GRANTS_FILE:?Set the protected grant database configuration path}
+        target: /run/secrets/world-forge-grants.json
+        read_only: true
+        bind:
+          create_host_path: false

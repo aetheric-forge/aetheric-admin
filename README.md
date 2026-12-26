@@ -24,3 +24,42 @@ to the absolute path of the public root. Existing Admin and Operations
 overlays that mount the current root and refresh trust already cover this.
 For a standalone worker use the same mount and startup sequence with
 `Aetheric.Provisioning.Worker.dll`.
+
+## World Forge grants
+
+In the operational Admin app, open **Community → World Forge grants**
+(`/grants/world-forge`). Only an authenticated administrator with the exact
+`/forge-admins` group in the validated Keycloak ID token can use this page.
+Configure full group paths on the Admin sign-in client. Sign in again after
+mapper or group changes. The signed-in operator needs no local appointment.
+GET renews an expired administrator stamp through OIDC. POST rejects stale
+authority and requires a valid antiforgery token. Removing a group may take
+until ID-token expiry to affect an existing session.
+
+Use the participant list to select an active human or agent by World Forge
+participant ID. Select a role and an explicit scope. Creator requires all
+worlds. Reader and Contributor can target one world or include future worlds.
+Record a reason. Expand Decision history to review the operator and time.
+Revoke each applicable assignment separately. The desk does not change
+Keycloak or switch Campus enforcement. During comparison, a grant or
+revocation alone does not change the live authorization result.
+
+### Configuration
+
+- Use the read-only Campus participation journal from `compose.governance.yaml`
+  or configure `Workflow__Journal` with its absolute container path.
+- Mount a separate protected JSON file read-only and set
+  `WorldForgeGrants__ConnectionFile` to its absolute container path.
+  The optional `compose.world-grants.yaml` overlay uses the host path in
+  `WORLD_FORGE_GRANTS_FILE`. Keep the file outside Git and the build context.
+  Use the MongoOptions fields Host, Port, DatabaseName, Username, Password,
+  AuthenticationDatabase and DirectConnection for the provisioned World Forge
+  database. Restart Admin when rotating this file.
+- Give the dedicated account find on worlds and find, insert, update and
+  createIndex on worldGrants. Use pre-created collections. No root credential
+  fallback is used. Journal failure disables new grants but leaves revocation
+  available. The Admin app does not provision credentials or group mappings.
+- Keep the world-forge submodule aligned with PinnedInstitutions. Admin
+  compiles the grant record and store from that revision. It does not load
+  the World Forge UI. For integration tests set ADMIN_GRANTS_TEST_MONGO=1
+  with disposable loopback MongoDB on port 37029.

@@ -41,8 +41,8 @@ participant ID. Select a role and an explicit scope. Creator requires all
 worlds. Reader and Contributor can target one world or include future worlds.
 Record a reason. Expand Decision history to review the operator and time.
 Revoke each applicable assignment separately. The desk does not change
-Keycloak or switch Campus enforcement. During comparison, a grant or
-revocation alone does not change the live authorization result.
+Keycloak or switch Campus enforcement. Campus checks Creator and Contributor grants on
+each write after the host cutover. Reader remains under comparison.
 
 ### Configuration
 

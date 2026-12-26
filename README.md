@@ -42,7 +42,7 @@ worlds. Reader and Contributor can target one world or include future worlds.
 Record a reason. Expand Decision history to review the operator and time.
 Revoke each applicable assignment separately. The desk does not change
 Keycloak or switch Campus enforcement. Campus checks Creator and Contributor grants on
-each write after the host cutover. Reader remains under comparison.
+each write after the host cutover. Browsing and catalogue queries require Reader for all current and future worlds. A single-world Reader grant cannot open these views.
 
 ### Configuration
 

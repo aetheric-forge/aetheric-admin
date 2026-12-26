@@ -8,3 +8,5 @@
 **/*.pfx
 **/*.p12
 **/data
+docker/certs/
+tests/

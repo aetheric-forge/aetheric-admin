@@ -1,0 +1,10 @@
+services:
+  admin:
+    volumes:
+      - type: bind
+        source: ${STEP_CA_ROOT_CERT:?Set the path to the private CA public certificate}
+        target: /usr/local/share/ca-certificates/current-aetheric-ca.crt
+        read_only: true
+        bind:
+          create_host_path: false
+    entrypoint: ["/bin/sh", "-c", 'update-ca-certificates >/dev/null && exec dotnet AethericAdmin.Web.dll "$@"', "admin"]

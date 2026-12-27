@@ -6,6 +6,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../world-forge/WorldForge.Web/Domain/WorldGrants.cs" Link="WorldGrants.cs" />
+    <Compile Include="../../world-forge/WorldForge.Web/Domain/World.cs" Link="World.cs" />
+    <Compile Include="../../world-forge/WorldForge.Web/Persistence/WorldAccess.cs" Link="WorldAccess.cs" />
     <Compile Include="../../world-forge/WorldForge.Web/Persistence/WorldGrantStore.cs" Link="WorldGrantStore.cs" />
     <PackageReference Include="MongoDB.Driver" Version="3.11.2" />
     <ProjectReference Include="../../runtime/src/Institutions/AethericForge.Runtime.Institutions.Campus/AethericForge.Runtime.Institutions.Campus.csproj" />

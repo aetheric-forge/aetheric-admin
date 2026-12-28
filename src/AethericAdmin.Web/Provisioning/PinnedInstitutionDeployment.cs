@@ -29,7 +29,7 @@ public static class PinnedInstitutions
     public static IReadOnlyList<PinnedInstitution> All { get; } =
     [
         new("library", "Library", "https://github.com/aetheric-forge/library",
-            "566b816ecfd884b4a502e2de254610d6bd149925",
+            "50eb9624d708f5c13159d613342feed8572e892e",
             "institution/library.yaml", "institution/library.bindings.yaml", ["mongo"]),
         new("federation-faculty", "Federation", RelationsRepo, FederationRevision,
             "institution/federation.yaml", "institution/federation.bindings.yaml", []),

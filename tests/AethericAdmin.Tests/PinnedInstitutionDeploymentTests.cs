@@ -136,6 +136,8 @@ public sealed class PinnedInstitutionDeploymentTests
         Assert.Equal("institution/world-forge.yaml", request.DefinitionPath);
         Assert.Equal("institution/world-forge.bindings.yaml", request.BindingsPath);
         Assert.Equal(institution.Revision, request.Revision);
+        if (Environment.GetEnvironmentVariable("WORLD_FORGE_GITLINK") is { } pinnedRevision)
+            Assert.Equal(pinnedRevision, request.Revision);
         Assert.Matches("^[0-9a-f]{40}$", request.Revision);
         Assert.Equal("mongo", Assert.Single(request.RootCredentials).Key);
         Assert.Null(request.Parent);

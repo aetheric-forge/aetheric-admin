@@ -37,7 +37,7 @@ public static class PinnedInstitutions
             "8f3a3d997b0d98a3fdec316876cf01ba3b60d7c3",
             "institution/discovery.yaml", "institution/external-relations.bindings.yaml", ["mongo"], "0.3.0"),
         new("world-forge", "World Forge", "https://github.com/aetheric-forge/world-forge",
-            "163c2e8c8ccfb314c1be37391b36e47114d4b187",
+            "182c2c06d64583ddcb38341269ed5cd6cb697839",
             "institution/world-forge.yaml", "institution/world-forge.bindings.yaml", ["mongo"], "0.1.0"),
     ];
 

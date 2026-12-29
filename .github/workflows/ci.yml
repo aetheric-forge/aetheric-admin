@@ -20,6 +20,8 @@ jobs:
       - name: Start isolated World Forge grant storage
         run: docker run --detach --name admin-grants-test --publish 127.0.0.1:37029:27017 mongo:8.0
       - run: dotnet build --configuration Release
+      - name: Read the World Forge revision pinned by Admin
+        run: echo "WORLD_FORGE_GITLINK=$(git rev-parse HEAD:world-forge)" >> "$GITHUB_ENV"
       - run: dotnet test --configuration Release --no-build
         env:
           ADMIN_GRANTS_TEST_MONGO: "1"

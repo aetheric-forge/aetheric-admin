@@ -23,7 +23,8 @@ internal sealed class InstitutionalCapabilities
         if (caller.Governance == caller.Federation || string.IsNullOrWhiteSpace(institution))
             throw new UnauthorizedAccessException();
         var domain = institution == caller.Governance ? "governance" :
-            institution == caller.Federation ? "federation" : throw new UnauthorizedAccessException();
+            institution == caller.Federation ? "federation" :
+            institution == "world-forge" ? "world-forge" : throw new UnauthorizedAccessException();
         actor = caller with { Permissions = caller.Permissions.Where(p =>
             p.StartsWith($"campus:{domain}:", StringComparison.Ordinal)).ToArray() };
         view = workflow.View(actor, council);
